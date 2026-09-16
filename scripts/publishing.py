@@ -87,9 +87,16 @@ def _graph_call(method: str, url: str, **kwargs):
         try:
             detail = resp.json().get("error", {})
             message = detail.get("error_user_msg") or detail.get("message") or resp.text
+            # code/error_subcode/fbtrace_idはMetaサポートへの問い合わせや原因切り分けに必須の
+            # 情報だが、message文言だけでは失われるため、エラーログに残るようここに含めておく。
+            code = detail.get("code")
+            subcode = detail.get("error_subcode")
+            trace_id = detail.get("fbtrace_id")
+            detail_suffix = f" [code={code} subcode={subcode} fbtrace_id={trace_id}]" if detail else ""
         except ValueError:
             message = resp.text
-        raise RuntimeError(f"Instagram Graph APIエラー({resp.status_code}) {url}: {message}")
+            detail_suffix = ""
+        raise RuntimeError(f"Instagram Graph APIエラー({resp.status_code}) {url}: {message}{detail_suffix}")
     return resp.json()
 
 
