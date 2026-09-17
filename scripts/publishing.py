@@ -78,12 +78,34 @@ def _chunk_script(text: str, chars_per_chunk: int = 25, chars_per_sec: float = 6
     return chunks or [{"text": text[:chars_per_chunk], "duration_sec": 3}]
 
 
+class GraphAPIError(RuntimeError):
+    """Instagram Graph APIのエラーをsubcode付きで保持する。呼び出し元がsubcodeを見て
+    挙動を変える(例: 再試行してよいか)必要があるため、通常のRuntimeErrorではなく
+    専用クラスにしている。"""
+
+    def __init__(self, message: str, subcode: int | None = None):
+        super().__init__(message)
+        self.subcode = subcode
+
+
+# 「media_publishはエラーを返したが、Instagram側では実際には投稿が成立していた」ことが
+# 既知のsubcode。この場合に呼び出し元の言う通り再試行すると、実際にはもう投稿済みの内容が
+# 重複投稿されてしまう(2026-09-17に実際に2件重複が発生し確認済み)。
+POSSIBLY_ALREADY_PUBLISHED_SUBCODES = {2207051}
+
+
+class PublishOutcomeUncertain(RuntimeError):
+    """投稿が実際には成立している可能性が高いエラー。run()はこれを受け取ったら
+    絶対に同じ内容を再試行してはいけない(重複投稿になるため)。"""
+
+
 def _graph_call(method: str, url: str, **kwargs):
     """Graph APIを呼び出し、失敗時はMetaが返す詳細なエラーメッセージ(error.message等)を
     例外メッセージに含める。requests.raise_for_status() だけだと 'Bad Request' としか
     分からず、エラーログを見ても原因が特定できないため。"""
     resp = requests.request(method, url, timeout=60, **kwargs)
     if not resp.ok:
+        subcode = None
         try:
             detail = resp.json().get("error", {})
             message = detail.get("error_user_msg") or detail.get("message") or resp.text
@@ -96,7 +118,9 @@ def _graph_call(method: str, url: str, **kwargs):
         except ValueError:
             message = resp.text
             detail_suffix = ""
-        raise RuntimeError(f"Instagram Graph APIエラー({resp.status_code}) {url}: {message}{detail_suffix}")
+        raise GraphAPIError(
+            f"Instagram Graph APIエラー({resp.status_code}) {url}: {message}{detail_suffix}", subcode=subcode
+        )
     return resp.json()
 
 
@@ -159,11 +183,23 @@ def _post_instagram_carousel(image_urls: list[str], caption: str) -> str:
     # 直後にpublishすると「The media is not ready for publishing」になることがある。
     _wait_for_media_ready(creation_id, token)
 
-    result = _graph_call(
-        "post",
-        f"{GRAPH_API_BASE}/{ig_user_id}/media_publish",
-        data={"creation_id": creation_id, "access_token": token},
-    )
+    try:
+        result = _graph_call(
+            "post",
+            f"{GRAPH_API_BASE}/{ig_user_id}/media_publish",
+            data={"creation_id": creation_id, "access_token": token},
+        )
+    except GraphAPIError as e:
+        if e.subcode in POSSIBLY_ALREADY_PUBLISHED_SUBCODES:
+            # このsubcodeは「エラーを返しているが実際には投稿済み」のことが多いことが
+            # 分かっている。ここで単純に例外を送出すると呼び出し元(run())が再試行し、
+            # 実際に投稿済みの内容がもう一度投稿されて重複してしまう。再試行させないため、
+            # 専用の例外にして人間の確認を促すメッセージにする。
+            raise PublishOutcomeUncertain(
+                f"{e} — このエラーは実際には投稿が成立していることが多いため、自動再試行はしません。"
+                "Instagramのプロフィールを直接確認し、重複していないか人間が判断してください。"
+            ) from e
+        raise
     media_id = result["id"]
 
     # ここまで来ればInstagramへの投稿自体は成功済み。以降のpermalink取得はおまけの情報であり、
@@ -296,6 +332,10 @@ def run() -> None:
                     url = _publish_youtube(draft)
                 else:
                     raise ValueError(f"未対応のプラットフォームです: {platform}")
+            except PublishOutcomeUncertain as e:
+                # 実際には投稿済みの可能性が高いため、絶対に再試行しない(重複投稿を防ぐ)。
+                last_error = str(e)
+                break
             except Exception as e:  # noqa: BLE001
                 last_error = str(e)
                 continue
