@@ -305,5 +305,115 @@
     "web_search_count": 0,
     "cost_usd": 0.02358,
     "cost_jpy": 3.77
+  },
+  {
+    "timestamp": "2026-09-20T22:07:27.326433+00:00",
+    "agent": "research",
+    "model": "claude-haiku-4-5",
+    "input_tokens": 19421,
+    "output_tokens": 4665,
+    "web_search_count": 2,
+    "cost_usd": 0.062746,
+    "cost_jpy": 10.04
+  },
+  {
+    "timestamp": "2026-09-20T22:07:48.430570+00:00",
+    "agent": "planning",
+    "model": "claude-sonnet-5",
+    "input_tokens": 6241,
+    "output_tokens": 1854,
+    "web_search_count": 0,
+    "cost_usd": 0.031022,
+    "cost_jpy": 4.96
+  },
+  {
+    "timestamp": "2026-09-20T22:08:24.793477+00:00",
+    "agent": "writing",
+    "model": "claude-sonnet-5",
+    "input_tokens": 3311,
+    "output_tokens": 2606,
+    "web_search_count": 0,
+    "cost_usd": 0.032682,
+    "cost_jpy": 5.23
+  },
+  {
+    "timestamp": "2026-09-20T22:08:48.164617+00:00",
+    "agent": "writing",
+    "model": "claude-sonnet-5",
+    "input_tokens": 3339,
+    "output_tokens": 1562,
+    "web_search_count": 0,
+    "cost_usd": 0.022298,
+    "cost_jpy": 3.57
+  },
+  {
+    "timestamp": "2026-09-20T22:09:20.324794+00:00",
+    "agent": "writing",
+    "model": "claude-sonnet-5",
+    "input_tokens": 3324,
+    "output_tokens": 2599,
+    "web_search_count": 0,
+    "cost_usd": 0.032638,
+    "cost_jpy": 5.22
+  },
+  {
+    "timestamp": "2026-09-20T22:09:52.123692+00:00",
+    "agent": "writing",
+    "model": "claude-sonnet-5",
+    "input_tokens": 3326,
+    "output_tokens": 2403,
+    "web_search_count": 0,
+    "cost_usd": 0.030682,
+    "cost_jpy": 4.91
+  },
+  {
+    "timestamp": "2026-09-20T22:10:18.407468+00:00",
+    "agent": "planning",
+    "model": "claude-sonnet-5",
+    "input_tokens": 6239,
+    "output_tokens": 2376,
+    "web_search_count": 0,
+    "cost_usd": 0.036238,
+    "cost_jpy": 5.8
+  },
+  {
+    "timestamp": "2026-09-20T22:10:56.280551+00:00",
+    "agent": "writing",
+    "model": "claude-sonnet-5",
+    "input_tokens": 3312,
+    "output_tokens": 3000,
+    "web_search_count": 0,
+    "cost_usd": 0.036624,
+    "cost_jpy": 5.86
+  },
+  {
+    "timestamp": "2026-09-20T22:11:21.001756+00:00",
+    "agent": "writing",
+    "model": "claude-sonnet-5",
+    "input_tokens": 3366,
+    "output_tokens": 1829,
+    "web_search_count": 0,
+    "cost_usd": 0.025022,
+    "cost_jpy": 4.0
+  },
+  {
+    "timestamp": "2026-09-20T22:11:46.536465+00:00",
+    "agent": "writing",
+    "model": "claude-sonnet-5",
+    "input_tokens": 3312,
+    "output_tokens": 2016,
+    "web_search_count": 0,
+    "cost_usd": 0.026784,
+    "cost_jpy": 4.29
+  },
+  {
+    "timestamp": "2026-09-20T22:12:07.181067+00:00",
+    "agent": "writing",
+    "model": "claude-sonnet-5",
+    "input_tokens": 3327,
+    "output_tokens": 1808,
+    "web_search_count": 0,
+    "cost_usd": 0.024734,
+    "cost_jpy": 3.96
   }
 ]
