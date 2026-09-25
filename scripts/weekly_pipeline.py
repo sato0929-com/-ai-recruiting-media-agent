@@ -26,10 +26,11 @@ import sheets_client  # noqa: E402
 from run_test_generation import SAMPLE_RESEARCH, load_agent_prompt  # noqa: E402
 
 # 週次パイプライン1回の実行で、プラットフォームごとに作成する投稿本数
-# (Instagram 4本 + YouTube Shorts 4本 = 週8本体制。2026-09-14変更)。
+# (Instagram 3本 + YouTube Shorts 3本 = 週6本体制。2026-09-25変更。
+# 本数を減らす代わりに1本ごとの作り込み・ビジュアル品質を上げる方針)。
 PLATFORM_POSTS_PER_RUN = {
-    "Instagram": 4,
-    "YouTube Shorts": 4,
+    "Instagram": 3,
+    "YouTube Shorts": 3,
 }
 
 # リサーチのテーマキーワード候補。毎週ローテーションして偏りを避ける。
@@ -77,7 +78,8 @@ def _run_research() -> list[dict]:
     return SAMPLE_RESEARCH
 
 
-# 各プラットフォーム4本を月・水・金・日に自動で振り分ける(投稿カレンダーの「投稿予定日時」に設定)。
+# 各プラットフォームの投稿を月・水・金・日の順に自動で振り分ける(投稿カレンダーの
+# 「投稿予定日時」に設定)。本数が3本の場合は先頭3つ(月・水・金)が使われる。
 # publishing.py はこの日付が来るまでその行を投稿しない。人間がシート上でこの日付を
 # 直接書き換えれば、個別に前後させることもできる。
 POST_WEEKDAYS = [0, 2, 4, 6]  # 月=0, 水=2, 金=4, 日=6(datetime.weekday()準拠)

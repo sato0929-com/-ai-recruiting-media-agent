@@ -34,6 +34,70 @@ _FONT_LINK = (
     'family=Noto+Sans+JP:wght@500;700&display=swap">'
 )
 
+# カルーセルのスライドに添えられる、シンプルな幾何学図形だけで構成したアイコン一覧
+# (viewBox="0 0 100 100" 前提)。{accent} はrender時に実際の色コードへ置換する。
+# agents/04_writing.md にこのキー名の一覧を明記しており、原稿エージェントはここにある
+# 名前しか指定できない。
+_ICONS = {
+    "check": (
+        '<circle cx="50" cy="50" r="46" fill="none" stroke="{accent}" stroke-width="6"/>'
+        '<polyline points="30,52 44,66 72,34" fill="none" stroke="{accent}" stroke-width="8" '
+        'stroke-linecap="round" stroke-linejoin="round"/>'
+    ),
+    "warning": (
+        '<polygon points="50,12 92,84 8,84" fill="none" stroke="{accent}" stroke-width="6" '
+        'stroke-linejoin="round"/>'
+        '<line x1="50" y1="38" x2="50" y2="62" stroke="{accent}" stroke-width="7" stroke-linecap="round"/>'
+        '<circle cx="50" cy="74" r="4.5" fill="{accent}"/>'
+    ),
+    "arrow_up": (
+        '<circle cx="50" cy="50" r="46" fill="none" stroke="{accent}" stroke-width="6"/>'
+        '<line x1="50" y1="70" x2="50" y2="32" stroke="{accent}" stroke-width="8" stroke-linecap="round"/>'
+        '<polyline points="34,48 50,30 66,48" fill="none" stroke="{accent}" stroke-width="8" '
+        'stroke-linecap="round" stroke-linejoin="round"/>'
+    ),
+    "arrow_down": (
+        '<circle cx="50" cy="50" r="46" fill="none" stroke="{accent}" stroke-width="6"/>'
+        '<line x1="50" y1="30" x2="50" y2="68" stroke="{accent}" stroke-width="8" stroke-linecap="round"/>'
+        '<polyline points="34,52 50,70 66,52" fill="none" stroke="{accent}" stroke-width="8" '
+        'stroke-linecap="round" stroke-linejoin="round"/>'
+    ),
+    "search": (
+        '<circle cx="44" cy="44" r="28" fill="none" stroke="{accent}" stroke-width="7"/>'
+        '<line x1="64" y1="64" x2="86" y2="86" stroke="{accent}" stroke-width="8" stroke-linecap="round"/>'
+    ),
+    "clock": (
+        '<circle cx="50" cy="50" r="46" fill="none" stroke="{accent}" stroke-width="6"/>'
+        '<line x1="50" y1="50" x2="50" y2="26" stroke="{accent}" stroke-width="6" stroke-linecap="round"/>'
+        '<line x1="50" y1="50" x2="70" y2="58" stroke="{accent}" stroke-width="6" stroke-linecap="round"/>'
+    ),
+    "people": (
+        '<circle cx="34" cy="36" r="14" fill="none" stroke="{accent}" stroke-width="6"/>'
+        '<circle cx="68" cy="36" r="14" fill="none" stroke="{accent}" stroke-width="6"/>'
+        '<path d="M14,86 C14,64 24,56 34,56 C44,56 54,64 54,86" fill="none" stroke="{accent}" '
+        'stroke-width="6" stroke-linecap="round"/>'
+        '<path d="M48,86 C48,64 58,56 68,56 C78,56 88,64 88,86" fill="none" stroke="{accent}" '
+        'stroke-width="6" stroke-linecap="round"/>'
+    ),
+    "money": (
+        '<circle cx="50" cy="50" r="46" fill="none" stroke="{accent}" stroke-width="6"/>'
+        '<text x="50" y="67" font-size="48" font-weight="700" text-anchor="middle" '
+        'fill="{accent}" font-family="Noto Sans JP, sans-serif">¥</text>'
+    ),
+    "idea": (
+        '<circle cx="50" cy="42" r="26" fill="none" stroke="{accent}" stroke-width="6"/>'
+        '<line x1="40" y1="78" x2="60" y2="78" stroke="{accent}" stroke-width="6" stroke-linecap="round"/>'
+        '<line x1="43" y1="88" x2="57" y2="88" stroke="{accent}" stroke-width="6" stroke-linecap="round"/>'
+        '<line x1="50" y1="62" x2="50" y2="70" stroke="{accent}" stroke-width="6" stroke-linecap="round"/>'
+    ),
+    "chart": (
+        '<line x1="16" y1="88" x2="88" y2="88" stroke="{accent}" stroke-width="6" stroke-linecap="round"/>'
+        '<rect x="26" y="56" width="14" height="32" fill="{accent}"/>'
+        '<rect x="48" y="38" width="14" height="50" fill="{accent}"/>'
+        '<rect x="70" y="20" width="14" height="68" fill="{accent}"/>'
+    ),
+}
+
 _CAROUSEL_HTML = """<!doctype html>
 <html><head><meta charset="utf-8">{font_link}
 <style>
@@ -46,6 +110,10 @@ _CAROUSEL_HTML = """<!doctype html>
   }}
   .eyebrow{{font-size:26px;color:{accent};font-weight:700;letter-spacing:.14em;}}
   .content{{flex:1;display:flex;flex-direction:column;justify-content:center;}}
+  .icon-badge{{
+    width:96px;height:96px;border-radius:50%;background:{accent_soft};
+    display:flex;align-items:center;justify-content:center;margin-bottom:32px;
+  }}
   h1{{
     font-family:"Shippori Mincho",serif;font-size:62px;line-height:1.55;
     margin:0;color:{ink};white-space:pre-line;
@@ -54,6 +122,12 @@ _CAROUSEL_HTML = """<!doctype html>
     font-size:32px;line-height:1.95;margin:48px 0 0;color:{ink};
     white-space:pre-line;
   }}
+  .chart{{margin-top:48px;}}
+  .chart-row{{display:flex;align-items:center;gap:20px;margin-top:20px;}}
+  .chart-label{{width:220px;font-size:26px;color:{ink};}}
+  .chart-track{{flex:1;height:32px;background:{accent_soft};border-radius:16px;overflow:hidden;}}
+  .chart-bar{{height:100%;background:{accent};border-radius:16px;}}
+  .chart-value{{width:90px;text-align:right;font-size:26px;font-weight:700;color:{accent};}}
   .footer{{
     display:flex;justify-content:space-between;align-items:center;
     font-size:22px;color:{accent};padding-top:32px;border-top:1px solid {accent_soft};
@@ -65,13 +139,51 @@ _CAROUSEL_HTML = """<!doctype html>
 <body>
   <div class="eyebrow">採用AIメディア</div>
   <div class="content">
+    {icon_html}
     <h1>{heading}</h1>
     <p>{body}</p>
+    {chart_html}
   </div>
   <div class="footer">
     <span>採用・転職・AI活用の実務メディア</span>
     <span class="pagebox">{slide_no} / {slide_total}</span>
   </div>
+</body></html>
+"""
+
+# 1枚目(サムネイル)専用テンプレート。フィード上で目に留まることが目的なので、
+# アイコンやグラフは入れず、タイポグラフィだけで引きを作る。
+_CAROUSEL_COVER_HTML = """<!doctype html>
+<html><head><meta charset="utf-8">{font_link}
+<style>
+  html,body{{margin:0;padding:0;}}
+  body{{
+    width:{w}px;height:{h}px;background:{bg};color:{ink};
+    font-family:"Noto Sans JP",sans-serif;
+    display:flex;flex-direction:column;
+    box-sizing:border-box;padding:130px 100px;
+    position:relative;
+  }}
+  .accent-bar{{position:absolute;top:0;left:0;right:0;height:14px;background:{accent};}}
+  .eyebrow{{font-size:26px;color:{accent};font-weight:700;letter-spacing:.14em;}}
+  .content{{flex:1;display:flex;flex-direction:column;justify-content:center;}}
+  h1{{
+    font-family:"Shippori Mincho",serif;font-size:88px;line-height:1.4;font-weight:700;
+    margin:0;color:{ink};white-space:pre-line;
+  }}
+  .subtitle{{
+    font-size:36px;font-weight:700;color:{accent};margin-top:44px;white-space:pre-line;
+  }}
+  .footer{{font-size:22px;color:{accent};}}
+</style></head>
+<body>
+  <div class="accent-bar"></div>
+  <div class="eyebrow">採用AIメディア</div>
+  <div class="content">
+    <h1>{heading}</h1>
+    {subtitle_html}
+  </div>
+  <div class="footer">採用・転職・AI活用の実務メディア</div>
 </body></html>
 """
 
@@ -98,6 +210,39 @@ _SHORTS_FRAME_HTML = """<!doctype html>
   <p>{text}</p>
 </body></html>
 """
+
+
+def _render_icon_html(icon_name: str | None, accent: str, accent_soft: str) -> str:
+    """スライドのiconキー(_ICONSのいずれか)を、色付きバッジのSVGに変換する。
+    未指定・未知の名前の場合は何も表示しない(スライドが崩れないようにするため)。"""
+    if not icon_name or icon_name not in _ICONS:
+        return ""
+    inner = _ICONS[icon_name].format(accent=accent)
+    return (
+        f'<div class="icon-badge" style="background:{accent_soft};">'
+        f'<svg viewBox="0 0 100 100" width="64" height="64">{inner}</svg></div>'
+    )
+
+
+def _render_chart_html(chart_data: list[dict] | None, accent: str, accent_soft: str) -> str:
+    """[{"label": str, "value": number}, ...] を、最大値を100%とした横棒グラフのHTMLにする。
+    データが無ければ何も表示しない。"""
+    if not chart_data:
+        return ""
+    max_value = max((item.get("value", 0) or 0 for item in chart_data), default=0) or 1
+    rows = []
+    for item in chart_data:
+        value = item.get("value", 0) or 0
+        pct = max(4, round(value / max_value * 100)) if value > 0 else 0
+        rows.append(
+            '<div class="chart-row">'
+            f'<span class="chart-label">{html.escape(str(item.get("label", "")))}</span>'
+            f'<div class="chart-track" style="background:{accent_soft};">'
+            f'<div class="chart-bar" style="width:{pct}%;background:{accent};"></div></div>'
+            f'<span class="chart-value">{html.escape(str(item.get("value", "")))}</span>'
+            "</div>"
+        )
+    return f'<div class="chart">{"".join(rows)}</div>'
 
 
 def _find_ffmpeg() -> str:
@@ -158,27 +303,47 @@ def _screenshot_html(
 
 
 def render_carousel(slides: list[dict], output_dir: Path, template: str = "template_a") -> list[Path]:
-    """slides: [{"heading": str, "body": str}, ...] -> 生成したJPEGファイルパスの一覧
+    """slides: [{"heading": str, "body": str, "icon": str?, "chart": list?}, ...]
+    -> 生成したJPEGファイルパスの一覧
 
+    1枚目は必ずサムネイル用の専用レイアウト(タイポグラフィのみ、アイコン/グラフなし)で
+    描画する(agents/04_writing.md で1枚目=表紙・フックタイトルと定義しているため)。
     Instagram Graph APIの画像投稿はJPEG形式のみ受け付けるため、PNGではなくJPEGで出力する。
     """
     colors = TEMPLATES[template]
     output_dir = Path(output_dir)
     paths = []
     for i, slide in enumerate(slides, start=1):
-        content = _CAROUSEL_HTML.format(
-            font_link=_FONT_LINK,
-            w=CAROUSEL_SIZE[0],
-            h=CAROUSEL_SIZE[1],
-            bg=colors["bg"],
-            ink=colors["ink"],
-            accent=colors["accent"],
-            accent_soft=colors["accent_soft"],
-            heading=html.escape(slide["heading"]),
-            body=html.escape(slide["body"]),
-            slide_no=i,
-            slide_total=len(slides),
-        )
+        if i == 1:
+            subtitle_html = f'<div class="subtitle">{html.escape(slide["body"])}</div>' if slide.get("body") else ""
+            content = _CAROUSEL_COVER_HTML.format(
+                font_link=_FONT_LINK,
+                w=CAROUSEL_SIZE[0],
+                h=CAROUSEL_SIZE[1],
+                bg=colors["bg"],
+                ink=colors["ink"],
+                accent=colors["accent"],
+                heading=html.escape(slide["heading"]),
+                subtitle_html=subtitle_html,
+            )
+        else:
+            icon_html = _render_icon_html(slide.get("icon"), colors["accent"], colors["accent_soft"])
+            chart_html = _render_chart_html(slide.get("chart"), colors["accent"], colors["accent_soft"])
+            content = _CAROUSEL_HTML.format(
+                font_link=_FONT_LINK,
+                w=CAROUSEL_SIZE[0],
+                h=CAROUSEL_SIZE[1],
+                bg=colors["bg"],
+                ink=colors["ink"],
+                accent=colors["accent"],
+                accent_soft=colors["accent_soft"],
+                icon_html=icon_html,
+                heading=html.escape(slide["heading"]),
+                body=html.escape(slide["body"]),
+                chart_html=chart_html,
+                slide_no=i,
+                slide_total=len(slides),
+            )
         out_path = output_dir / f"slide_{i:02d}.jpg"
         _screenshot_html(content, CAROUSEL_SIZE, out_path, image_type="jpeg")
         paths.append(out_path)
