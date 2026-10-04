@@ -505,5 +505,95 @@
     "web_search_count": 0,
     "cost_usd": 0.024718,
     "cost_jpy": 3.95
+  },
+  {
+    "timestamp": "2026-10-04T22:08:59.125550+00:00",
+    "agent": "research",
+    "model": "claude-haiku-4-5",
+    "input_tokens": 20074,
+    "output_tokens": 3361,
+    "web_search_count": 2,
+    "cost_usd": 0.056879,
+    "cost_jpy": 9.1
+  },
+  {
+    "timestamp": "2026-10-04T22:09:16.161182+00:00",
+    "agent": "planning",
+    "model": "claude-sonnet-5",
+    "input_tokens": 5114,
+    "output_tokens": 2007,
+    "web_search_count": 0,
+    "cost_usd": 0.030298,
+    "cost_jpy": 4.85
+  },
+  {
+    "timestamp": "2026-10-04T22:09:47.349563+00:00",
+    "agent": "writing",
+    "model": "claude-sonnet-5",
+    "input_tokens": 4150,
+    "output_tokens": 3000,
+    "web_search_count": 0,
+    "cost_usd": 0.0383,
+    "cost_jpy": 6.13
+  },
+  {
+    "timestamp": "2026-10-04T22:10:03.435398+00:00",
+    "agent": "writing",
+    "model": "claude-sonnet-5",
+    "input_tokens": 4200,
+    "output_tokens": 1618,
+    "web_search_count": 0,
+    "cost_usd": 0.02458,
+    "cost_jpy": 3.93
+  },
+  {
+    "timestamp": "2026-10-04T22:10:22.767748+00:00",
+    "agent": "writing",
+    "model": "claude-sonnet-5",
+    "input_tokens": 4179,
+    "output_tokens": 1570,
+    "web_search_count": 0,
+    "cost_usd": 0.024058,
+    "cost_jpy": 3.85
+  },
+  {
+    "timestamp": "2026-10-04T22:10:40.718345+00:00",
+    "agent": "planning",
+    "model": "claude-sonnet-5",
+    "input_tokens": 5112,
+    "output_tokens": 1881,
+    "web_search_count": 0,
+    "cost_usd": 0.029034,
+    "cost_jpy": 4.65
+  },
+  {
+    "timestamp": "2026-10-04T22:11:01.612661+00:00",
+    "agent": "writing",
+    "model": "claude-sonnet-5",
+    "input_tokens": 4159,
+    "output_tokens": 2047,
+    "web_search_count": 0,
+    "cost_usd": 0.028788,
+    "cost_jpy": 4.61
+  },
+  {
+    "timestamp": "2026-10-04T22:11:16.706398+00:00",
+    "agent": "writing",
+    "model": "claude-sonnet-5",
+    "input_tokens": 4158,
+    "output_tokens": 1446,
+    "web_search_count": 0,
+    "cost_usd": 0.022776,
+    "cost_jpy": 3.64
+  },
+  {
+    "timestamp": "2026-10-04T22:11:38.022314+00:00",
+    "agent": "writing",
+    "model": "claude-sonnet-5",
+    "input_tokens": 4213,
+    "output_tokens": 1921,
+    "web_search_count": 0,
+    "cost_usd": 0.027636,
+    "cost_jpy": 4.42
   }
 ]
