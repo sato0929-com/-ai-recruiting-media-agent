@@ -1,0 +1,9 @@
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.env
+.env.local
+# 保存テーマ・下書きなどの利用データ(個人の作業内容のためGitに入れない)
+data/*.json
+data/*.tmp

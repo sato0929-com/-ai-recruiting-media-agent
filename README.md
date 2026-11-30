@@ -9,6 +9,11 @@
 
 詳しい計画(構成図・費用試算・スケジュール・リスク)は、フェーズ1レポートのArtifactを参照してください(チャットで共有済みのリンク)。
 
+## LIFTER Editorial(代表のX発信用編集アプリ)
+
+`editorial/` に、代表が自分のXアカウントで経営者向けに発信するためのWebアプリ(Next.js)があります。
+上記の自動化基盤とは独立して動きます。起動方法・必要なキーは `editorial/README.md` を参照してください。
+
 ## ディレクトリ構成
 
 ```
@@ -20,6 +25,7 @@ scripts/            Anthropic API呼び出し・Sheets連携・コスト管理�
 tests/              コスト管理ロジックの自動テスト
 .github/workflows/  GitHub Actionsの定時実行ワークフロー(毎週自動実行)
 site/               Cloudflare Pagesで公開する比較記事・LP(フェーズ5)
+editorial/          LIFTER Editorial(代表のX発信用 編集アプリ / Next.js)
 cost_log/           API利用額の記録(usage_log.json)
 ```
 

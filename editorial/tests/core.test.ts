@@ -1,0 +1,124 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mergeCandidates } from "../src/lib/sources/merge";
+import { searchDemo } from "../src/lib/sources/demo";
+import { generateDemo } from "../src/lib/generate/demo";
+import { xWeightedLength, composeLinkPost } from "../src/lib/text/xLength";
+import { lintPost } from "../src/lib/text/lint";
+import { candidateIdFor, normalizeUrl, queryTerms, stripSourceSuffix } from "../src/lib/text/normalize";
+import { addDays, mondayOf, nextOpenDate } from "../src/lib/text/dates";
+import type { Candidate } from "../src/lib/types";
+
+function article(url: string, title: string, q: string, summary = ""): Candidate {
+  return {
+    id: candidateIdFor(url),
+    kind: "article",
+    title,
+    source: "媒体",
+    publishedAt: "2026-11-29T00:00:00.000Z",
+    summary,
+    url,
+    provider: "google_news",
+    contentLevel: summary ? "summary" : "headline",
+    isDemo: false,
+    matchedQueries: [q],
+  };
+}
+
+function post(id: string, text: string, linked?: string): Candidate {
+  const url = `https://x.com/someone/status/${id}`;
+  return {
+    id: candidateIdFor(url),
+    kind: "x",
+    title: text.slice(0, 20),
+    source: "someone",
+    publishedAt: "2026-11-30T00:00:00.000Z",
+    summary: text,
+    url,
+    xPost: { id, url, authorName: "someone", authorHandle: "someone", text, createdAt: null },
+    linkedArticleUrl: linked,
+    provider: "x_api",
+    contentLevel: "post",
+    isDemo: false,
+    matchedQueries: ["採用"],
+  };
+}
+
+test("同じ記事が複数の検索語・媒体に該当しても1件にまとめる", () => {
+  const a1 = article("https://example.jp/news/1?utm_source=x", "内定辞退の理由、最多は待遇の不一致", "内定辞退");
+  const a2 = article("https://www.example.jp/news/1/", "内定辞退の理由、最多は待遇の不一致", "採用市場", "概要あり");
+  const a3 = article("https://other.jp/a", "内定辞退の理由、最多は待遇の不一致", "採用");
+  const merged = mergeCandidates([[a1], [a2, a3]]);
+  assert.equal(merged.length, 1);
+  assert.deepEqual(new Set(merged[0].matchedQueries), new Set(["内定辞退", "採用市場", "採用"]));
+  assert.equal(merged[0].summary, "概要あり");
+});
+
+test("記事を紹介したX投稿はURL一致で記事に紐づき、単独では表示しない", () => {
+  const a = article("https://example.jp/news/2", "飲食店の人手不足で時短営業が広がる", "飲食");
+  const p = post("100", "この記事、考えたい。 https://t.co/xyz", "https://example.jp/news/2?utm_medium=social");
+  const merged = mergeCandidates([[a], [p]]);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].xPost?.id, "100");
+});
+
+test("URLが無くても、投稿本文に記事見出しが含まれていれば紐づける", () => {
+  const a = article("https://example.jp/news/3", "中小企業の生成AI活用、議事録から始める例が多数", "生成AI");
+  const p = post("200", "中小企業の生成AI活用、議事録から始める例が多数 という記事。現実的。");
+  const unrelated = post("201", "今日は寒い");
+  const merged = mergeCandidates([[a], [p, unrelated]]);
+  assert.equal(merged.length, 2);
+  assert.equal(merged.find((c) => c.kind === "article")?.xPost?.id, "200");
+});
+
+test("Xの文字数: 全角2・半角1・URLは23", () => {
+  assert.equal(xWeightedLength("あいう"), 6);
+  assert.equal(xWeightedLength("abc"), 3);
+  assert.equal(xWeightedLength(composeLinkPost("あ", "https://example.com/very/long/path?x=1")), 2 + 2 + 23);
+});
+
+test("表現チェック: 定型句・ハッシュタグ・絵文字・長い転載・文字数超過", () => {
+  const summary = "飲食店の人手不足が深刻化しており、営業時間を短縮する店舗が全国で広がっているという調査結果が公表された。";
+  const issues = lintPost(`非常に興味深いです。${summary} #採用 🙂`, { sourceTexts: [summary], fullPost: "あ".repeat(141) });
+  const codes = issues.map((i) => i.code).sort();
+  assert.deepEqual(codes, ["cliche", "emoji", "hashtag", "long_quote", "too_long"].sort());
+  assert.deepEqual(lintPost("短い意見です。", { sourceTexts: [summary], fullPost: "短い意見です。" }), []);
+});
+
+test("デモ生成: 自分の一言が無いとCは「現場で確認したい問い」になり、体験を作らない", () => {
+  const [c] = searchDemo("内定辞退");
+  const v = generateDemo(c, "");
+  assert.deepEqual(v.map((x) => x.angle), ["A", "B", "C"]);
+  assert.equal(v[2].label, "現場で確認したい問い");
+  assert.ok(!/私|自分は|弊社では/.test(v.map((x) => x.body).join("")));
+  const withNote = generateDemo(c, "内定を出した日に、店舗見学の日程まで決める提案をしている");
+  assert.equal(withNote[2].label, "自分の経験や判断とどうつながるか");
+  assert.ok(withNote[2].body.includes("店舗見学の日程まで決める提案"));
+});
+
+test("テーマを変えると候補もコメントも変わる(採用市場 / 生成AI)", () => {
+  const hr = searchDemo("採用市場");
+  const ai = searchDemo("生成AI");
+  assert.ok(hr.length > 0 && ai.length > 0);
+  assert.ok(hr.every((c) => !ai.some((a) => a.id === c.id)));
+  const hrText = generateDemo(hr[0], "").map((v) => v.body).join();
+  const aiText = generateDemo(ai[0], "").map((v) => v.body).join();
+  assert.notEqual(hrText, aiText);
+  assert.ok(aiText.includes("業務"));
+  assert.ok(hrText.includes("応募"));
+  assert.ok(ai.every((c) => c.isDemo));
+});
+
+test("正規化と検索語の分割", () => {
+  assert.equal(normalizeUrl("http://www.Example.com/a/?utm_source=x&id=2#top"), "https://example.com/a?id=2");
+  assert.equal(normalizeUrl("https://twitter.com/a/status/1"), "https://x.com/a/status/1");
+  assert.deepEqual(queryTerms("飲食店の人手不足"), ["飲食店", "人手不足"]);
+  assert.equal(stripSourceSuffix("見出しがここに入ります - 日本経済新聞", "日本経済新聞"), "見出しがここに入ります");
+});
+
+test("週と予定日", () => {
+  assert.equal(mondayOf("2026-11-30"), "2026-11-30");
+  assert.equal(mondayOf("2026-12-06"), "2026-11-30");
+  assert.equal(addDays("2026-11-30", 7), "2026-12-07");
+  assert.equal(nextOpenDate(["2026-12-01", "2026-12-02"], "2026-11-30"), "2026-12-03");
+});
