@@ -31,7 +31,7 @@ PCを開いていなくても、iPhoneからURLを開くだけで LIFTER Editori
 
 ```bash
 git clone -b claude/lifter-editorial-app-uy0l60 https://github.com/sato0929-com/-ai-recruiting-media-agent.git
-cd -ai-recruiting-media-agent/editorial
+cd ./-ai-recruiting-media-agent/editorial
 bash deploy/setup.sh
 ```
 
