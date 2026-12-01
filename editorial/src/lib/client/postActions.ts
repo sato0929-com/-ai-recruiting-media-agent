@@ -56,6 +56,29 @@ export async function runPrimaryAction(d: Pick<Draft, "format" | "body" | "linkU
   return { copied: await copyText(finalText(d)), opened: false };
 }
 
+/**
+ * X公式の Web Intent(https://docs.x.com/x-for-websites/web-intents/overview)で、
+ * 本文とURLを入れた状態のXの投稿画面を開く。APIキー・アプリ登録・料金は不要。
+ * iPhoneでXアプリが入っていればアプリの投稿画面が開き、投稿ボタンは本人が押す。
+ * - 記事リンク投稿: url に記事URL
+ * - X引用投稿: url に元投稿のURL(投稿内で元投稿が引用表示される)
+ */
+export function xIntentUrl(d: Pick<Draft, "format" | "body" | "linkUrl" | "candidate">): string | null {
+  const target = d.format === "link" ? d.linkUrl.trim() : (quoteTargetUrl(d) ?? "");
+  if (!d.body.trim()) return null;
+  const params = new URLSearchParams({ text: d.body.trimEnd() });
+  if (target) params.set("url", target);
+  return `https://x.com/intent/tweet?${params.toString()}`;
+}
+
+/** Xの投稿画面を開く。開くだけで「投稿済み」にはしない。 */
+export function openXComposer(d: Pick<Draft, "format" | "body" | "linkUrl" | "candidate">): boolean {
+  const url = xIntentUrl(d);
+  if (!url) return false;
+  window.open(url, "_blank", "noopener,noreferrer");
+  return true;
+}
+
 export function primaryActionLabel(format: Draft["format"]): string {
   return format === "link" ? "本文＋記事URLをコピー" : "コメントをコピーして元投稿を開く";
 }

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useAppState } from "@/lib/client/AppState";
-import { primaryActionLabel, runPrimaryAction, finalText } from "@/lib/client/postActions";
+import { finalText, openXComposer, primaryActionLabel, runPrimaryAction } from "@/lib/client/postActions";
 import { loadPref, savePref } from "@/lib/client/session";
 import { addDays, mondayOf, shortDateJa, todayYmd } from "@/lib/text/dates";
 import { truncate } from "@/lib/text/normalize";
@@ -195,6 +195,21 @@ function DraftRow({ draft: d }: { draft: Draft }) {
         <button type="button" className="btn btn--primary btn--sm" onClick={primary}>
           <Icon name="copy" size={15} />
           {primaryActionLabel(d.format)}
+        </button>
+        <button
+          type="button"
+          className="btn btn--ghost btn--sm"
+          onClick={() => {
+            if (d.format === "link" && !d.linkUrl) {
+              toast("記事URLがありません。編集画面で入力してください", "error");
+              return;
+            }
+            openXComposer({ ...d, body });
+            if (d.status !== "posted") setAskPosted(true);
+          }}
+        >
+          <Icon name="external" size={15} />
+          Xで投稿
         </button>
         {askPosted && (
           <span className="draft__ask">

@@ -1580,6 +1580,19 @@ p {
   margin-bottom: 110px;
 }
 
+.posted-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  font-size: 0.9375rem;
+}
+
 @media (min-width: 960px) {
   .page--write {
     padding-top: 24px;

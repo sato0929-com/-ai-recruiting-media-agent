@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAppState } from "@/lib/client/AppState";
-import { primaryActionLabel, runPrimaryAction } from "@/lib/client/postActions";
+import { openXComposer, runPrimaryAction } from "@/lib/client/postActions";
 import { clearBackup, loadBackup, recallCandidate, saveBackup } from "@/lib/client/session";
 import { useKeyboardInset } from "@/lib/client/useKeyboardInset";
 import type { GenerateResponse } from "@/lib/generate/shared";
@@ -64,6 +64,9 @@ export function WriteView() {
   const [genNotice, setGenNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [sourceOpen, setSourceOpen] = useState(true);
+  /** コメントの書き方: 自動で3案を作る / 自分で書く */
+  const [mode, setMode] = useState<"auto" | "manual">("auto");
+  const [askPosted, setAskPosted] = useState(false);
   const [metaBusy, setMetaBusy] = useState(false);
   const [metaError, setMetaError] = useState<string | null>(null);
   const initialized = useRef(false);
@@ -101,6 +104,7 @@ export function WriteView() {
       }
     }
     setW(base);
+    setMode(base.variants.length === 0 && base.body.trim() ? "manual" : "auto");
     setSavedKey(persisted ? contentKey(persisted) : "");
     initialized.current = true;
   }, [state, draftParam, candParam, backupKey]);
@@ -232,6 +236,34 @@ export function WriteView() {
     const r = await runPrimaryAction(w);
     if (!r.copied) toast("コピーできませんでした。本文を長押ししてコピーしてください", "error");
     else toast(w.format === "quote" ? "コメントをコピーしました。開いた元投稿で「引用」を選んで貼り付けてください" : "本文と記事URLをコピーしました", "success");
+  };
+
+  const postToX = () => {
+    if (!w) return;
+    if (!w.body.trim()) {
+      toast("本文が空です", "error");
+      editorRef.current?.focus();
+      return;
+    }
+    if (w.format === "link" && !w.linkUrl.trim()) {
+      toast("記事URLを入力してください", "error");
+      return;
+    }
+    openXComposer(w);
+    if (w.status !== "posted") setAskPosted(true);
+  };
+
+  const markPosted = async () => {
+    if (!w) return;
+    const next: Draft = { ...w, status: "posted", postedAt: new Date().toISOString() };
+    const ok = await upsertDraft(next);
+    if (!ok) return;
+    setW(next);
+    setSavedKey(contentKey(next));
+    setAskPosted(false);
+    if (backupKey) clearBackup(backupKey);
+    toast("投稿済みにしました", "success");
+    if (!draftParam) router.replace(`/write?d=${encodeURIComponent(next.id)}`);
   };
 
   const fetchMeta = async () => {
@@ -414,14 +446,36 @@ export function WriteView() {
             {!canQuote && <p className="hint">引用できるX投稿が見つかっていないため、記事リンク投稿のみです。</p>}
           </div>
 
-          <div className="generate">
-            <button type="button" className="btn btn--primary btn--block" onClick={() => void generate()} disabled={gen.phase === "loading"}>
-              {gen.phase === "loading" ? "作成中…" : w.variants.length ? "コメント案を作り直す" : "コメント案を作る"}
-            </button>
-            {status && !generationLive && <p className="hint hint--demo">Claude未接続のため、テンプレートによるデモ案を作ります。</p>}
+          <div className="field">
+            <span className="label">コメントの書き方</span>
+            <div className="segmented" role="group" aria-label="コメントの書き方">
+              <button type="button" className={mode === "auto" ? "is-active" : ""} aria-pressed={mode === "auto"} onClick={() => setMode("auto")}>
+                自動で3案を作る
+              </button>
+              <button
+                type="button"
+                className={mode === "manual" ? "is-active" : ""}
+                aria-pressed={mode === "manual"}
+                onClick={() => {
+                  setMode("manual");
+                  setTimeout(() => editorRef.current?.focus(), 0);
+                }}
+              >
+                自分で書く
+              </button>
+            </div>
           </div>
 
-          {gen.phase === "loading" && (
+          {mode === "auto" && (
+            <div className="generate">
+              <button type="button" className="btn btn--primary btn--block" onClick={() => void generate()} disabled={gen.phase === "loading"}>
+                {gen.phase === "loading" ? "作成中…" : w.variants.length ? "コメント案を作り直す" : "コメント案を作る"}
+              </button>
+              {status && !generationLive && <p className="hint hint--demo">Claude未接続のため、テンプレートによるデモ案を作ります。</p>}
+            </div>
+          )}
+
+          {mode === "auto" && gen.phase === "loading" && (
             <div className="gen-loading" aria-busy="true">
               <p>切り口の違う3案を作っています…</p>
               {["A", "B", "C"].map((a) => (
@@ -434,7 +488,7 @@ export function WriteView() {
             </div>
           )}
 
-          {gen.phase === "error" && (
+          {mode === "auto" && gen.phase === "error" && (
             <div className="state state--error state--inline" role="alert">
               <p className="state__title">コメント案を作れませんでした</p>
               <p className="muted">{gen.message} 入力した内容はそのまま残っています。</p>
@@ -451,7 +505,7 @@ export function WriteView() {
             </div>
           )}
 
-          {w.variants.length > 0 && gen.phase !== "loading" && (
+          {mode === "auto" && w.variants.length > 0 && gen.phase !== "loading" && (
             <div className="variants">
               <div className="variants__head">
                 <h2 className="label label--strong">3つの案から選ぶ</h2>
@@ -501,7 +555,11 @@ export function WriteView() {
               ref={editorRef}
               className="textarea textarea--editor"
               rows={7}
-              placeholder="案を選ぶとここに入ります。直接書いても構いません。"
+              placeholder={
+                mode === "manual"
+                  ? "あなたの言葉で書いてください。記事に書かれた事実と、自分の意見を分けると伝わりやすくなります。"
+                  : "案を選ぶとここに入ります。直接書いても構いません。"
+              }
               value={w.body}
               onChange={(e) => onBodyChange(e.target.value)}
             />
@@ -534,17 +592,35 @@ export function WriteView() {
             <span className="hint">編集計画です。自動投稿はしません。</span>
           </div>
 
+          {askPosted && (
+            <div className="posted-ask" role="status">
+              <span>Xで投稿しましたか?</span>
+              <button type="button" className="btn btn--ghost btn--sm" onClick={() => void markPosted()}>
+                投稿済みにする
+              </button>
+              <button type="button" className="textbutton" onClick={() => setAskPosted(false)}>
+                まだ
+              </button>
+            </div>
+          )}
+
           <div className="actionbar" style={kb ? { transform: `translateY(-${kb}px)` } : undefined}>
             <span className={`actionbar__state ${dirty ? "is-dirty" : ""}`}>{dirty ? "未保存" : savedKey ? "保存済み" : ""}</span>
-            <button type="button" className="btn btn--ghost" onClick={copy}>
+            <button type="button" className="btn btn--ghost" onClick={copy} aria-label={w.format === "link" ? "本文と記事URLをコピー" : "コメントをコピーして元投稿を開く"}>
               <Icon name="copy" size={16} />
-              {w.format === "link" ? "本文＋URLをコピー" : "コピーして元投稿へ"}
+              コピー
+            </button>
+            <button type="button" className="btn btn--ghost" onClick={postToX}>
+              <Icon name="external" size={16} />
+              Xで投稿
             </button>
             <button type="button" className="btn btn--primary" onClick={save} disabled={saving}>
               {saving ? "保存中…" : "下書き保存"}
             </button>
           </div>
-          <p className="hint actionbar__hint">{primaryActionLabel(w.format)}しても「投稿済み」にはなりません。投稿後に下書き一覧で変更してください。</p>
+          <p className="hint actionbar__hint">
+            「Xで投稿」は、本文と{w.format === "link" ? "記事URL" : "元投稿のURL"}を入れた状態でXの投稿画面を開きます(iPhoneではXアプリ)。投稿ボタンはご自身で押してください。コピーや画面を開くだけでは「投稿済み」になりません。
+          </p>
         </section>
       </div>
     </div>

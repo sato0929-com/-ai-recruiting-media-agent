@@ -122,3 +122,15 @@ test("週と予定日", () => {
   assert.equal(addDays("2026-11-30", 7), "2026-12-07");
   assert.equal(nextOpenDate(["2026-12-01", "2026-12-02"], "2026-11-30"), "2026-12-03");
 });
+
+test("Xの投稿画面URL(Web Intent): 記事リンクは記事URL、引用は元投稿URLを添える", async () => {
+  const { xIntentUrl } = await import("../src/lib/client/postActions");
+  const [c] = searchDemo("内定辞退");
+  const link = new URL(xIntentUrl({ format: "link", body: "本文です\n2行目", linkUrl: "https://example.jp/a?x=1&y=2", candidate: c })!);
+  assert.equal(link.origin + link.pathname, "https://x.com/intent/tweet");
+  assert.equal(link.searchParams.get("text"), "本文です\n2行目");
+  assert.equal(link.searchParams.get("url"), "https://example.jp/a?x=1&y=2");
+  const quote = new URL(xIntentUrl({ format: "quote", body: "コメント", linkUrl: "", candidate: c })!);
+  assert.equal(quote.searchParams.get("url"), c.xPost!.url);
+  assert.equal(xIntentUrl({ format: "link", body: "  ", linkUrl: "https://example.jp", candidate: c }), null);
+});
