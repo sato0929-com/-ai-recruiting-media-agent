@@ -11,6 +11,7 @@ export type ProviderId =
   | "x_api"
   | "x_oembed"
   | "url"
+  | "ai_search"
   | "demo";
 
 /**

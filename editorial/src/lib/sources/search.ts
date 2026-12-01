@@ -8,6 +8,7 @@ import { searchFeedTerms } from "./feeds";
 import { SourceError } from "./http";
 import { mergeCandidates } from "./merge";
 import { isXConfigured, searchX } from "./xApi";
+import { isAiSearchAvailable, searchWithAi } from "./aiSearch";
 
 export async function runSearch(query: string, mode: "live" | "demo", related: string[] = []): Promise<SearchResponse> {
   const fetchedAt = new Date().toISOString();
@@ -70,6 +71,25 @@ export async function runSearch(query: string, mode: "live" | "demo", related: s
   );
 
   const results = await Promise.all(tasks);
+
+  // Google ニュースが使えない(サーバーからの取得拒否など)ときは、Claude の Web検索で代わりに探す
+  const gn = results.find((r) => r.report.id === "google_news");
+  if (gn && gn.report.state !== "ok" && isAiSearchAvailable()) {
+    try {
+      const aiItems = await searchWithAi(query, related);
+      results.push({
+        report: { id: "ai_search", label: "AI Web検索(Claude)", kind: "article", state: "ok", count: aiItems.length },
+        items: aiItems,
+      });
+      gn.report = { ...gn.report, state: "skipped", message: `${gn.report.message ?? "取得できません"}。AI Web検索で代替しました` };
+    } catch (e) {
+      results.push({
+        report: { id: "ai_search", label: "AI Web検索(Claude)", kind: "article", state: "error", count: 0, message: errMsg(e) },
+        items: [],
+      });
+    }
+  }
+
   const items = mergeCandidates(results.map((r) => r.items));
   const articleReports = results.map((r) => r.report).filter((r) => r.kind === "article" && r.state !== "skipped");
   const failed = articleReports.length > 0 && articleReports.every((r) => r.state === "error");

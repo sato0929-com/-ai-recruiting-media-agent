@@ -105,12 +105,34 @@ async function mapLimited<T, R>(items: T[], limit: number, fn: (item: T, index: 
   return results;
 }
 
+// 取得を拒否された媒体(HTTP 503/429)には、しばらく問い合わせない
+const BLOCK_MS = 60 * 60 * 1000;
+const blockedUntil = new Map<string, number>();
+
 /** 検索語1つ+関連ワードで、1つの媒体を検索する。関連ワードの取得に一部失敗しても、取れた分は返す。 */
 export async function searchFeedTerms(
   feed: FeedDef,
   query: string,
   related: string[],
   limits = { main: 40, related: 15, filter: 30 },
+): Promise<Candidate[]> {
+  const until = blockedUntil.get(feed.id) ?? 0;
+  if (Date.now() < until) {
+    throw new SourceError("サーバーからの取得を拒否されているため、しばらく使いません", 503);
+  }
+  try {
+    return await searchFeedTermsInner(feed, query, related, limits);
+  } catch (e) {
+    if (e instanceof SourceError && (e.status === 503 || e.status === 429)) blockedUntil.set(feed.id, Date.now() + BLOCK_MS);
+    throw e;
+  }
+}
+
+async function searchFeedTermsInner(
+  feed: FeedDef,
+  query: string,
+  related: string[],
+  limits: { main: number; related: number; filter: number },
 ): Promise<Candidate[]> {
   if (feed.type === "search") {
     const terms = [query, ...related];

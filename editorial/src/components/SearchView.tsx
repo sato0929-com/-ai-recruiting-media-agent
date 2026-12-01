@@ -388,7 +388,7 @@ function ProviderLine({ result }: { result: SearchResponse }) {
 function ResultSkeleton() {
   return (
     <div className="skeleton" aria-busy="true" aria-label="検索中">
-      <p className="skeleton__label">記事・調査とX投稿を探しています…</p>
+      <p className="skeleton__label">記事・調査とX投稿を探しています…(AI Web検索を使うときは20〜40秒ほどかかります)</p>
       {[0, 1, 2].map((i) => (
         <div key={i} className="skeleton__row">
           <span className="sk sk--meta" />

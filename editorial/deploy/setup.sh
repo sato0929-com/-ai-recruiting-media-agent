@@ -163,12 +163,16 @@ gcloud builds submit . \
   --gcs-source-staging-dir="gs://${BUILD_BUCKET}/source" \
   --region="${REGION}"
 
+ENV_VARS="EDITORIAL_GCS_BUCKET=${BUCKET}"
+# 記事のAI Web検索だけ別のモデルにしたい場合: EDITORIAL_SEARCH_MODEL=claude-sonnet-5-5 bash deploy/setup.sh
+if [[ -n "${EDITORIAL_SEARCH_MODEL:-}" ]]; then ENV_VARS="${ENV_VARS},EDITORIAL_SEARCH_MODEL=${EDITORIAL_SEARCH_MODEL}"; fi
+
 gcloud run deploy "${SERVICE}" \
   --image="${IMAGE}" \
   --region="${REGION}" \
   --service-account="${RUN_SA}" \
   --no-invoker-iam-check \
-  --set-env-vars="EDITORIAL_GCS_BUCKET=${BUCKET}" \
+  --set-env-vars="${ENV_VARS}" \
   --set-secrets="${SECRETS}" \
   --memory=512Mi --cpu=1 \
   --min-instances=0 --max-instances=2 \

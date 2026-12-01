@@ -13,6 +13,11 @@ export function claudeModel(): string {
   return process.env.EDITORIAL_CLAUDE_MODEL?.trim() || DEFAULT_MODEL;
 }
 
+/** 記事のAI Web検索に使うモデル(未指定なら生成と同じモデル) */
+export function searchModel(): string {
+  return process.env.EDITORIAL_SEARCH_MODEL?.trim() || claudeModel();
+}
+
 export function xBearerToken(): string | null {
   return process.env.X_BEARER_TOKEN?.trim() || null;
 }

@@ -29,6 +29,11 @@ export function ConnectionPanel({ onClose }: { onClose: () => void }) {
               <dt>記事検索</dt>
               <dd>
                 <Badge live={status.articles.mode === "live"} liveText="公開フィード" />
+                <p>
+                  {status.generation.mode === "live"
+                    ? "サーバーから Google ニュースを取得できないときは、Claude の Web検索で代わりに記事を探します(1回10〜40円程度の見込み。同じ検索は30分間使い回します)。"
+                    : "Claude のAPIキーを設定すると、Google ニュースを取得できないときに AI Web検索で代わりに記事を探せます。"}
+                </p>
                 <ul className="conn__feeds">
                   {status.articles.feeds.map((f) => (
                     <li key={f.id}>

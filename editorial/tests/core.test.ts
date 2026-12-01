@@ -159,3 +159,27 @@ test("元記事の読み取り結果: 形式どおりなら事実を取り出し
   assert.deepEqual(ng.facts, []);
   assert.equal(parseResearch("FOUND: yes\nFACTS:\n").found, false, "事実が0個なら見つからなかった扱い");
 });
+
+test("AI Web検索の回答: JSONから記事候補を作り、URLのないもの・重複を除く", async () => {
+  const { parseAiSearch } = await import("../src/lib/sources/aiSearchParse");
+  const text = [
+    "見つかった記事です。",
+    "```json",
+    JSON.stringify([
+      { title: "転職者の賃金、前年比で上昇", source: "日本経済新聞", date: "2026-11-28", url: "https://www.nikkei.com/article/1", summary: "転職で賃金が上がった人の割合が増えた。", query: "転職市場" },
+      { title: "URLなし", source: "x", date: "", url: "", summary: "" },
+      { title: "転職者の賃金、前年比で上昇", source: "日本経済新聞", date: "2026-11-28", url: "https://www.nikkei.com/article/1", summary: "", query: "転職" },
+      { title: "日付の形式が違う", source: "", date: "2026年11月3日", url: "https://example.jp/a", summary: "", query: "知らない語" },
+    ]),
+    "```",
+  ].join("\n");
+  const items = parseAiSearch(text, "転職", ["転職市場"]);
+  assert.equal(items.length, 2);
+  assert.equal(items[0].provider, "ai_search");
+  assert.deepEqual(items[0].matchedQueries, ["転職市場"]);
+  assert.equal(items[0].publishedAt, "2026-11-28T00:00:00.000Z");
+  assert.equal(items[1].source, "example.jp", "媒体名がなければドメイン名");
+  assert.equal(items[1].publishedAt, "2026-11-03T00:00:00.000Z");
+  assert.deepEqual(items[1].matchedQueries, ["転職"], "一覧にない語は検索語として扱う");
+  assert.deepEqual(parseAiSearch("見つかりませんでした", "転職", []), []);
+});
