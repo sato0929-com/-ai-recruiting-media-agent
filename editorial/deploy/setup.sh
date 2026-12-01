@@ -172,7 +172,7 @@ gcloud run deploy "${SERVICE}" \
   --set-secrets="${SECRETS}" \
   --memory=512Mi --cpu=1 \
   --min-instances=0 --max-instances=2 \
-  --concurrency=20 --timeout=120
+  --concurrency=20 --timeout=300
 
 URL="$(gcloud run services describe "${SERVICE}" --region="${REGION}" --format='value(status.url)')"
 printf '\n\033[1m公開しました\033[0m\n'

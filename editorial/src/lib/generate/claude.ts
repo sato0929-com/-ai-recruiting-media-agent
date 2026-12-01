@@ -4,7 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { anthropicKey, claudeModel } from "../config";
-import type { Angle, Candidate, PostFormat, Variant } from "../types";
+import type { Angle, ArticleResearch, Candidate, PostFormat, Variant } from "../types";
 import { angleLabel } from "./shared";
 import { buildUserMessage, SYSTEM_PROMPT } from "./prompt";
 
@@ -39,6 +39,7 @@ export async function generateWithClaude(
   userNote: string,
   articleNotes: string,
   format: PostFormat,
+  research?: ArticleResearch | null,
 ): Promise<{ variants: Variant[]; model: string }> {
   const model = claudeModel();
   const hasNote = userNote.trim().length > 0;
@@ -48,7 +49,7 @@ export async function generateWithClaude(
       model,
       max_tokens: 16000,
       system: SYSTEM_PROMPT,
-      messages: [{ role: "user", content: buildUserMessage(candidate, userNote, articleNotes, format) }],
+      messages: [{ role: "user", content: buildUserMessage(candidate, userNote, articleNotes, format, research) }],
       output_config: { effort: "medium", format: betaZodOutputFormat(OutputSchema) },
       // 安全分類器による拒否時は、サーバー側で別モデルに自動で切り替える
       betas: ["server-side-fallback-2026-07-01"],

@@ -144,3 +144,18 @@ test("関連ワード: テーマから初期候補を出し、重複・上限を
   assert.deepEqual(cleanRelated(["a", " a ", "", "採用市場", "b"], "採用市場"), ["a", "b"]);
   assert.equal(cleanRelated(Array.from({ length: 10 }, (_, i) => `w${i}`), "q").length, MAX_RELATED);
 });
+
+test("元記事の読み取り結果: 形式どおりなら事実を取り出し、見つからなければ空にする", async () => {
+  const { parseResearch } = await import("../src/lib/generate/shared");
+  const ok = parseResearch(
+    "読みました。\nFOUND: yes\nURL: https://example.jp/news/1?x=1\nTITLE: 内定辞退の理由、最多は待遇\nFACTS:\n- 調査は11月に実施\n- 回答者は2000人\n・辞退理由の1位は待遇の不一致\n",
+  );
+  assert.equal(ok.found, true);
+  assert.equal(ok.sourceUrl, "https://example.jp/news/1?x=1");
+  assert.equal(ok.sourceTitle, "内定辞退の理由、最多は待遇");
+  assert.deepEqual(ok.facts, ["調査は11月に実施", "回答者は2000人", "辞退理由の1位は待遇の不一致"]);
+  const ng = parseResearch("FOUND: no\nURL: \nTITLE:\nFACTS:\n");
+  assert.equal(ng.found, false);
+  assert.deepEqual(ng.facts, []);
+  assert.equal(parseResearch("FOUND: yes\nFACTS:\n").found, false, "事実が0個なら見つからなかった扱い");
+});

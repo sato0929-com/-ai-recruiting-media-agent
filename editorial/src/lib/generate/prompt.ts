@@ -1,5 +1,5 @@
 // Claude に渡す指示。採用に固定せず、どのテーマでも同じ基準で書けるようにする。
-import type { Candidate, PostFormat } from "../types";
+import type { ArticleResearch, Candidate, PostFormat } from "../types";
 import { displayDate } from "../text/dates";
 
 export const SYSTEM_PROMPT = `あなたは、株式会社LIFTERの代表が自分のXアカウントで経営者向けに発信するための、コメント案の下書きを手伝う編集者です。
@@ -13,6 +13,8 @@ export const SYSTEM_PROMPT = `あなたは、株式会社LIFTERの代表が自�
 - 定型句を使わない(例:「非常に興味深いです」「今後ますます重要です」「いかがでしょうか」「考えさせられます」)。
 - 絵文字、ハッシュタグ、煽り表現、断定的な一般論は使わない。他社や個人を批判しない。
 - 給与・法律・制度については断定しない。
+- 記事本文から読み取った事実(article_facts)がある場合は、各案に記事の具体的な事実(数字・主体・出来事)を少なくとも1つ入れる。見出しを言い換えただけの案や、どの記事にも当てはまる一般論の案にしない。
+- 3案とも、この記事を読んでいない人が読んでも「何の記事について話しているか」が分かるようにする。
 
 # 文体
 - スマホで読みやすい短い日本語。1文は短く、2〜4段落、段落の間は空行。
@@ -26,7 +28,13 @@ export const SYSTEM_PROMPT = `あなたは、株式会社LIFTERの代表が自�
 - C: 「自分の一言」がある場合は「自分の経験や判断とどうつながるか」。自分の一言の内容だけを根拠に、ニュースとのつながりを書く。自分の一言を膨らませて新しい体験を作らない。
   「自分の一言」が空の場合は「現場で確認したい問い」に切り替え、経営者が自社の現場に投げかけたい問いを1〜2個、問いの形で書く。体験談は書かない。`;
 
-export function buildUserMessage(c: Candidate, userNote: string, articleNotes: string, format: PostFormat): string {
+export function buildUserMessage(
+  c: Candidate,
+  userNote: string,
+  articleNotes: string,
+  format: PostFormat,
+  research?: ArticleResearch | null,
+): string {
   const lines: string[] = [];
   lines.push("<source>");
   lines.push(`種類: ${c.kind === "article" ? "記事・調査" : "X投稿"}`);
@@ -37,6 +45,11 @@ export function buildUserMessage(c: Candidate, userNote: string, articleNotes: s
   if (c.xPost && c.kind === "article") lines.push(`この記事を紹介したX投稿: ${c.xPost.text}`);
   if (c.kind === "x" && c.xPost) lines.push(`投稿本文: ${c.xPost.text}`);
   lines.push("</source>");
+  if (research?.found && research.facts.length) {
+    lines.push(`<article_facts 説明="元記事の本文から読み取った事実。事実の根拠として使ってよい" 出典="${research.sourceUrl ?? ""}">`);
+    for (const f of research.facts) lines.push(`- ${f}`);
+    lines.push("</article_facts>");
+  }
   if (articleNotes.trim()) {
     lines.push("<article_notes 説明=\"代表本人が元記事を読んで貼り付けた要点。事実の根拠として使ってよい\">");
     lines.push(articleNotes.trim());

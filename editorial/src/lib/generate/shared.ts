@@ -1,5 +1,5 @@
 // 生成の入出力と、切り口の定義。サーバー/クライアント共通。
-import type { Angle, Candidate, ContentLevel, PostFormat, Variant } from "../types";
+import type { Angle, ArticleResearch, Candidate, ContentLevel, PostFormat, Variant } from "../types";
 
 export interface GenerateRequest {
   candidate: Candidate;
@@ -8,6 +8,8 @@ export interface GenerateRequest {
   format: PostFormat;
   /** true のときはキーが無くてもテンプレートのデモ生成を許可する */
   allowDemo: boolean;
+  /** 以前に元記事を読んだ結果(あれば読み直さない) */
+  research?: ArticleResearch | null;
 }
 
 export interface GenerateResponse {
@@ -17,6 +19,7 @@ export interface GenerateResponse {
   contentLevel: ContentLevel;
   /** 生成に使った情報の範囲や注意点 */
   notice: string;
+  research?: ArticleResearch | null;
   generatedAt: string;
 }
 
@@ -46,4 +49,21 @@ export function contentNotice(level: ContentLevel, candidate: Candidate, article
   return candidate.kind === "article"
     ? "取得できたのは見出しと概要だけです。その範囲で生成しました。"
     : "取得できた範囲で生成しました。";
+}
+
+/** モデルの回答(決められた形式)を読み取る */
+export function parseResearch(text: string): Omit<ArticleResearch, "at"> {
+  const found = /FOUND:\s*yes/i.test(text);
+  const url = text.match(/^URL:\s*(https?:\/\/\S+)/im)?.[1] ?? null;
+  const title = text.match(/^TITLE:\s*(.+)$/im)?.[1]?.trim() ?? null;
+  const factsBlock = text.split(/^FACTS:\s*$/im)[1] ?? "";
+  const facts = factsBlock
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => /^[-・*]\s*/.test(l))
+    .map((l) => l.replace(/^[-・*]\s*/, "").trim())
+    .filter(Boolean)
+    .slice(0, 8);
+  const ok = found && facts.length > 0;
+  return { found: ok, facts: ok ? facts : [], sourceUrl: ok ? url : null, sourceTitle: ok ? title : null };
 }

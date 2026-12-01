@@ -147,6 +147,7 @@ export function WriteView() {
           articleNotes: w.articleNotes,
           format: w.format,
           allowDemo: forceDemo || !generationLive,
+          research: w.research ?? null,
         }),
       });
       const data = (await res.json().catch(() => ({}))) as Partial<GenerateResponse> & { error?: string; code?: string };
@@ -158,9 +159,15 @@ export function WriteView() {
       setW((cur) => {
         if (!cur) return cur;
         const keepManual = cur.bodyEdited && cur.body.trim() !== "";
+        const research = data.research ?? cur.research ?? null;
+        // 元記事が見つかったら、Google ニュース経由のURLを元記事のURLに差し替える
+        const linkUrl =
+          research?.found && research.sourceUrl && /news\.google\.com/.test(cur.linkUrl) ? research.sourceUrl : cur.linkUrl;
         return {
           ...cur,
           variants,
+          research,
+          linkUrl,
           generation: {
             mode: data.mode!,
             model: data.model,
@@ -367,6 +374,29 @@ export function WriteView() {
                 <p className="source__post">{c.xPost?.text || c.summary}</p>
               </div>
             )}
+            {w.research && (
+              <div className="source__section research">
+                <h2 className="label">AIが元記事から読み取った事実</h2>
+                {w.research.found ? (
+                  <>
+                    <ul className="research__facts">
+                      {w.research.facts.map((f) => (
+                        <li key={f}>{f}</li>
+                      ))}
+                    </ul>
+                    {w.research.sourceUrl && (
+                      <a href={w.research.sourceUrl} target="_blank" rel="noopener noreferrer" className="textlink">
+                        読んだ記事:{w.research.sourceTitle ?? w.research.sourceUrl}
+                        <Icon name="external" size={14} />
+                      </a>
+                    )}
+                    <p className="hint">AIの読み取りです。投稿前に、元記事で数字や表現を確認してください。</p>
+                  </>
+                ) : (
+                  <p className="hint">元記事の本文を見つけられませんでした。見出しの範囲で作成しています。必要なら下の「記事メモ」に要点を貼り付けてください。</p>
+                )}
+              </div>
+            )}
             {c.kind === "article" && c.xPost && (
               <div className="source__section">
                 <h2 className="label">この記事を紹介したX投稿</h2>
@@ -469,15 +499,31 @@ export function WriteView() {
           {mode === "auto" && (
             <div className="generate">
               <button type="button" className="btn btn--primary btn--block" onClick={() => void generate()} disabled={gen.phase === "loading"}>
-                {gen.phase === "loading" ? "作成中…" : w.variants.length ? "コメント案を作り直す" : "コメント案を作る"}
+                {gen.phase === "loading"
+                  ? "作成中…"
+                  : !generationLive && status
+                    ? w.variants.length
+                      ? "見本を作り直す(AI未接続)"
+                      : "見本を作る(AI未接続)"
+                    : w.variants.length
+                      ? "コメント案を作り直す"
+                      : "記事を読んでコメント案を作る"}
               </button>
-              {status && !generationLive && <p className="hint hint--demo">Claude未接続のため、テンプレートによるデモ案を作ります。</p>}
+              {status && !generationLive && (
+                <p className="hint hint--demo">
+                  AI(Claude)が未接続のため、記事を読まない見本の文章になります。記事に沿った案にするには、Claude のAPIキーの設定が必要です。
+                </p>
+              )}
             </div>
           )}
 
           {mode === "auto" && gen.phase === "loading" && (
             <div className="gen-loading" aria-busy="true">
-              <p>切り口の違う3案を作っています…</p>
+              <p>
+                {generationLive && c.kind === "article" && !c.isDemo && !w.research
+                  ? "元記事を探して本文を読み、切り口の違う3案を作っています…(1〜2分かかります)"
+                  : "切り口の違う3案を作っています…"}
+              </p>
               {["A", "B", "C"].map((a) => (
                 <div key={a} className="variant variant--skeleton">
                   <span className="sk sk--meta" />

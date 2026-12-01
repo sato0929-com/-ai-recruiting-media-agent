@@ -2105,3 +2105,21 @@ p {
 .more-button {
   margin-top: 20px;
 }
+
+/* ---------- Research ---------- */
+
+.research__facts {
+  margin: 6px 0 10px;
+  padding-left: 1.2em;
+  font-size: 0.9375rem;
+  line-height: 1.8;
+}
+
+.research__facts li + li {
+  margin-top: 4px;
+}
+
+.research .textlink {
+  display: inline;
+  word-break: break-all;
+}

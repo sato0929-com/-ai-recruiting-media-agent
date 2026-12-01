@@ -36,7 +36,7 @@ Cloud Shell で `bash deploy/setup.sh` を実行すると、保存先(非公開�
 
 | 変数 | 用途 | 未設定のとき |
 | --- | --- | --- |
-| `ANTHROPIC_API_KEY` | コメント案の生成(Claude、既定モデル `claude-opus-5-5`) | テンプレートによる「デモ生成」(画面にデモと表示) |
+| `ANTHROPIC_API_KEY` | コメント案の生成(Claude、既定モデル `claude-opus-5-5`)。記事の場合は、先にWeb検索・Web取得で元記事の本文を読み、書かれている事実をもとに3案を作る | 記事を読まない見本(テンプレート)になる(画面に「AI未接続」と表示) |
 | `X_BEARER_TOKEN` | X投稿の検索(X API v2 Recent Search・直近7日) | X検索は「未接続」。X投稿URLの貼り付け取り込みと手動の引用投稿は使えます |
 
 記事検索は公開RSS(Google ニュース検索、ITmedia ビジネスオンライン、ITmedia AI+、PR TIMES)を使うため、キーは不要です。

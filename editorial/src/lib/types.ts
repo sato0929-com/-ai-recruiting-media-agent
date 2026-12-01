@@ -114,6 +114,15 @@ export interface GenerationInfo {
   hadUserNote: boolean;
 }
 
+/** AIが元記事の本文を読んで抜き出した事実 */
+export interface ArticleResearch {
+  found: boolean;
+  facts: string[];
+  sourceUrl: string | null;
+  sourceTitle: string | null;
+  at: string;
+}
+
 export interface Draft {
   id: string;
   candidate: Candidate;
@@ -131,6 +140,8 @@ export interface Draft {
   /** 置き換え前に退避した手直し原稿 */
   manualVersions: { body: string; savedAt: string }[];
   generation: GenerationInfo | null;
+  /** 元記事を読んだ結果(読んでいなければ未設定) */
+  research?: ArticleResearch | null;
   scheduledDate: string | null;
   status: DraftStatus;
   postedAt: string | null;
