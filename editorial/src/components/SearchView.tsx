@@ -336,11 +336,14 @@ export function SearchView() {
           <ProviderLine result={result} />
 
           <p className="x-search">
-            X内の投稿は
-            <a href={xSearchUrl(result.query)} target="_blank" rel="noopener noreferrer" className="textlink">
-              Xで「{result.query}」を探す
+            自分のブラウザで探す:
+            <a href={googleNewsUrl(result.query)} target="_blank" rel="noopener noreferrer" className="textlink">
+              Google ニュースで「{result.query}」
             </a>
-            → 気になる投稿の「リンクをコピー」→ 上の「コピーしたリンクを追加」で取り込めます(無料)。
+            <a href={xSearchUrl(result.query)} target="_blank" rel="noopener noreferrer" className="textlink">
+              Xで「{result.query}」
+            </a>
+            → 気になる記事・投稿のリンクをコピー → 上の「コピーしたリンクを追加」で取り込めます(無料)。
           </p>
 
           {filter === "x" && xReport && xReport.state !== "ok" && result.mode === "live" && (
@@ -426,6 +429,11 @@ export function SearchView() {
 /** Xアプリ/ブラウザで、日本語の最新投稿を検索した画面を開くURL(Xの通常の検索画面。無料) */
 function xSearchUrl(q: string): string {
   return `https://x.com/search?q=${encodeURIComponent(`${q} lang:ja`)}&f=live`;
+}
+
+/** 自分のブラウザで Google ニュースの検索結果を開く(端末からのアクセスなので取得拒否の影響を受けない) */
+function googleNewsUrl(q: string): string {
+  return `https://news.google.com/search?q=${encodeURIComponent(q)}&hl=ja&gl=JP&ceid=JP:ja`;
 }
 
 function ProviderLine({ result }: { result: SearchResponse }) {

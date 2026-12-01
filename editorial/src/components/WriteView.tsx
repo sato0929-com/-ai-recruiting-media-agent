@@ -14,6 +14,8 @@ import { stripSourceSuffix } from "@/lib/text/normalize";
 import { STATUS_LABEL, type Candidate, type Draft, type PostFormat, type Variant } from "@/lib/types";
 import { finalText } from "@/lib/client/postActions";
 import { Icon } from "./Icon";
+import { buildUserMessage, SYSTEM_PROMPT } from "@/lib/generate/prompt";
+import { copyText } from "@/lib/client/postActions";
 import { PostPreview } from "./PostPreview";
 
 type GenState = { phase: "idle" } | { phase: "loading" } | { phase: "error"; message: string; canDemo: boolean };
@@ -64,8 +66,8 @@ export function WriteView() {
   const [genNotice, setGenNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [sourceOpen, setSourceOpen] = useState(true);
-  /** コメントの書き方: 自動で3案を作る / 自分で書く */
-  const [mode, setMode] = useState<"auto" | "manual">("auto");
+  /** コメントの書き方: アプリで自動(API) / claude.aiで(月額プラン) / 自分で書く */
+  const [mode, setMode] = useState<"auto" | "chat" | "manual">("auto");
   const [askPosted, setAskPosted] = useState(false);
   const [metaBusy, setMetaBusy] = useState(false);
   const [metaError, setMetaError] = useState<string | null>(null);
@@ -273,6 +275,25 @@ export function WriteView() {
     if (!draftParam) router.replace(`/write?d=${encodeURIComponent(next.id)}`);
   };
 
+  /** claude.ai(月額プラン)で案を作るための依頼文をコピーして開く */
+  const openClaudeChat = async () => {
+    if (!w) return;
+    const request = [
+      SYSTEM_PROMPT,
+      "",
+      "# 依頼",
+      `まず元記事を開いて本文を読んでください(開けない場合は見出しと媒体名で検索して同じ記事を探してください): ${w.linkUrl || w.candidate.url}`,
+      "本文に書かれている事実をもとに、A・B・Cの3案を作り、それぞれ「A案:」「B案:」「C案:」の見出しを付けて、投稿本文だけを出してください。",
+      "",
+      buildUserMessage(w.candidate, w.userNote, w.articleNotes, w.format, w.research),
+    ].join("\n");
+    const copied = await copyText(request);
+    // 入力欄に入った状態で開けるよう q も付ける(入らない場合は貼り付けで使う)
+    const url = request.length < 6000 ? `https://claude.ai/new?q=${encodeURIComponent(request)}` : "https://claude.ai/new";
+    window.open(url, "_blank", "noopener,noreferrer");
+    toast(copied ? "依頼文をコピーしました。claude.ai に貼り付けて送信してください" : "コピーできませんでした", copied ? "success" : "error");
+  };
+
   const fetchMeta = async () => {
     if (!w) return;
     setMetaBusy(true);
@@ -478,9 +499,12 @@ export function WriteView() {
 
           <div className="field">
             <span className="label">コメントの書き方</span>
-            <div className="segmented" role="group" aria-label="コメントの書き方">
+            <div className="segmented segmented--fill" role="group" aria-label="コメントの書き方">
               <button type="button" className={mode === "auto" ? "is-active" : ""} aria-pressed={mode === "auto"} onClick={() => setMode("auto")}>
-                自動で3案を作る
+                アプリで自動
+              </button>
+              <button type="button" className={mode === "chat" ? "is-active" : ""} aria-pressed={mode === "chat"} onClick={() => setMode("chat")}>
+                claude.aiで
               </button>
               <button
                 type="button"
@@ -495,6 +519,22 @@ export function WriteView() {
               </button>
             </div>
           </div>
+
+          {mode === "chat" && (
+            <div className="chatflow">
+              <p className="hint">
+                ご契約中の Claude(月額プラン)で案を作ります。アプリ側の費用はかかりません。Claude が元記事を開いて読み、3案を出します。
+              </p>
+              <button type="button" className="btn btn--primary btn--block" onClick={() => void openClaudeChat()}>
+                依頼文をコピーして claude.ai を開く
+              </button>
+              <ol className="chatflow__steps">
+                <li>開いた claude.ai の入力欄に貼り付けて送信(すでに入っていればそのまま送信)</li>
+                <li>気に入った案をコピー</li>
+                <li>ここに戻って、下の「原稿」に貼り付け → 下書き保存</li>
+              </ol>
+            </div>
+          )}
 
           {mode === "auto" && (
             <div className="generate">
