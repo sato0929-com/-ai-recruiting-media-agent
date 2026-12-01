@@ -166,6 +166,8 @@ gcloud builds submit . \
 ENV_VARS="EDITORIAL_GCS_BUCKET=${BUCKET}"
 # 記事のAI Web検索だけ別のモデルにしたい場合: EDITORIAL_SEARCH_MODEL=claude-sonnet-5-5 bash deploy/setup.sh
 if [[ -n "${EDITORIAL_SEARCH_MODEL:-}" ]]; then ENV_VARS="${ENV_VARS},EDITORIAL_SEARCH_MODEL=${EDITORIAL_SEARCH_MODEL}"; fi
+# AIによる記事のWeb検索(有料)を使う場合だけ: EDITORIAL_AI_SEARCH=on bash deploy/setup.sh
+if [[ "${EDITORIAL_AI_SEARCH:-}" == "on" ]]; then ENV_VARS="${ENV_VARS},EDITORIAL_AI_SEARCH=on"; fi
 
 gcloud run deploy "${SERVICE}" \
   --image="${IMAGE}" \

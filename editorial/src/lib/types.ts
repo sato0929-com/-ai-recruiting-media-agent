@@ -12,6 +12,7 @@ export type ProviderId =
   | "x_oembed"
   | "url"
   | "ai_search"
+  | "google_alerts"
   | "demo";
 
 /**
@@ -79,6 +80,8 @@ export interface SearchResponse {
   fetchedAt: string;
   /** 一緒に検索した関連ワード */
   related: string[];
+  /** 読み込んだ Googleアラート の数 */
+  alertCount?: number;
 }
 
 export type Angle = "A" | "B" | "C";
@@ -155,6 +158,8 @@ export interface Theme {
   label: string;
   /** 一緒に検索する関連ワード(未設定なら初期候補を使う) */
   related?: string[];
+  /** このテーマの Googleアラート のRSSフィードURL */
+  alerts?: string[];
 }
 
 export interface AppState {

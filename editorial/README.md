@@ -39,7 +39,11 @@ Cloud Shell で `bash deploy/setup.sh` を実行すると、保存先(非公開�
 | `ANTHROPIC_API_KEY` | コメント案の生成(Claude、既定モデル `claude-opus-5-5`)。記事の場合は、先にWeb検索・Web取得で元記事の本文を読み、書かれている事実をもとに3案を作る | 記事を読まない見本(テンプレート)になる(画面に「AI未接続」と表示) |
 | `X_BEARER_TOKEN` | X投稿の検索(X API v2 Recent Search・直近7日) | X検索は「未接続」。X投稿URLの貼り付け取り込みと手動の引用投稿は使えます |
 
-記事検索は公開RSS(Google ニュース検索、ITmedia ビジネスオンライン、ITmedia AI+、PR TIMES)を使うため、キーは不要です。
+記事検索は公開RSS(Google ニュース検索、ITmedia ビジネスオンライン、ITmedia AI+、PR TIMES)と、テーマごとに登録した Googleアラート のRSSを使うため、キーは不要です。
+サーバー(Cloud Run)からは Google ニュース検索が取得を拒否されるため、公開時は Googleアラートの登録をおすすめします(手順: `docs/setup/07_editorial_cloud_run.md`)。
+Claude のWeb検索で記事を探す機能(有料)は、`EDITORIAL_AI_SEARCH=on` のときだけ使います。
+
+X投稿は、検索結果の「Xで探す」でXの検索画面を開き、気になる投稿のリンクをコピーして「コピーしたリンクを追加」で取り込めます(無料)。
 検索対象の媒体は、検索結果の「検索対象の媒体」と右上の「接続状況」で確認できます。
 
 ### X APIについて(2026年11月時点の公式ドキュメントで確認)

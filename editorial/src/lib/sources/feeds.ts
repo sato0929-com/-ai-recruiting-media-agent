@@ -1,6 +1,5 @@
 // 公開RSS/RDFフィードから記事候補を作る。
 import "server-only";
-import { XMLParser } from "fast-xml-parser";
 import type { FeedDef } from "../config";
 import type { Candidate } from "../types";
 import {
@@ -8,64 +7,12 @@ import {
   matchesAllTerms,
   queryTerms,
   stripSourceSuffix,
-  stripTags,
   truncate,
 } from "../text/normalize";
 import { fetchText, SourceError } from "./http";
+import { parseFeed, type FeedItem } from "./feedParse";
 
-const parser = new XMLParser({
-  ignoreAttributes: false,
-  attributeNamePrefix: "@_",
-  textNodeName: "#text",
-  processEntities: true,
-  htmlEntities: true,
-});
-
-type Raw = Record<string, unknown>;
-
-function text(v: unknown): string {
-  if (v == null) return "";
-  if (typeof v === "string" || typeof v === "number") return String(v);
-  if (typeof v === "object" && "#text" in (v as Raw)) return String((v as Raw)["#text"] ?? "");
-  return "";
-}
-
-function asArray<T>(v: T | T[] | undefined): T[] {
-  if (v == null) return [];
-  return Array.isArray(v) ? v : [v];
-}
-
-export interface FeedItem {
-  title: string;
-  link: string;
-  description: string;
-  pubDate: string | null;
-  sourceName: string | null;
-}
-
-export function parseFeed(xml: string): FeedItem[] {
-  const doc = parser.parse(xml) as Raw;
-  const rss = doc.rss as Raw | undefined;
-  const rdf = doc["rdf:RDF"] as Raw | undefined;
-  const items: Raw[] = rss
-    ? asArray((rss.channel as Raw)?.item as Raw | Raw[])
-    : rdf
-      ? asArray(rdf.item as Raw | Raw[])
-      : [];
-  return items
-    .map((it) => {
-      const pub = text(it.pubDate) || text(it["dc:date"]) || null;
-      const date = pub ? new Date(pub) : null;
-      return {
-        title: stripTags(text(it.title)),
-        link: text(it.link).trim(),
-        description: stripTags(text(it.description)),
-        pubDate: date && !Number.isNaN(date.getTime()) ? date.toISOString() : null,
-        sourceName: text(it.source) || null,
-      };
-    })
-    .filter((i) => i.title && i.link);
-}
+export { parseFeed, type FeedItem };
 
 const ACCEPT = { Accept: "application/rss+xml, application/xml, text/xml" };
 
@@ -73,7 +20,7 @@ const ACCEPT = { Accept: "application/rss+xml, application/xml, text/xml" };
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const cache = new Map<string, { at: number; xml: string }>();
 
-async function fetchFeedXml(url: string): Promise<string> {
+export async function fetchFeedXml(url: string): Promise<string> {
   const hit = cache.get(url);
   if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.xml;
   const { text } = await fetchText(url, { headers: ACCEPT });

@@ -15,6 +15,7 @@ import type { Candidate, SearchResponse } from "@/lib/types";
 import { suggestRelated } from "@/lib/sources/related";
 import { CandidateItem } from "./CandidateItem";
 import { RelatedWords } from "./RelatedWords";
+import { AlertFeeds } from "./AlertFeeds";
 import { Icon } from "./Icon";
 import { ThemeChips } from "./ThemeChips";
 import { UrlImport } from "./UrlImport";
@@ -99,8 +100,10 @@ export function SearchView() {
     [themes],
   );
 
+  const alertsFor = useCallback((q: string): string[] => themes?.find((t) => t.label === q.trim())?.alerts ?? [], [themes]);
+
   const search = useCallback(
-    async (q: string, m: "live" | "demo" = mode, relatedOverride?: string[]) => {
+    async (q: string, m: "live" | "demo" = mode, relatedOverride?: string[], alertsOverride?: string[]) => {
       const query = q.trim();
       if (!query) {
         inputRef.current?.focus();
@@ -114,7 +117,8 @@ export function SearchView() {
       try {
         const related = relatedOverride ?? relatedFor(query);
         const res = await fetch(
-          `/api/search?q=${encodeURIComponent(query)}&mode=${m}&related=${encodeURIComponent(related.join(","))}`,
+          `/api/search?q=${encodeURIComponent(query)}&mode=${m}&related=${encodeURIComponent(related.join(","))}` +
+            `&alerts=${encodeURIComponent((alertsOverride ?? alertsFor(query)).join(" "))}`,
           { cache: "no-store" },
         );
         if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error || `HTTP ${res.status}`);
@@ -133,8 +137,16 @@ export function SearchView() {
         setPhase("error");
       }
     },
-    [mode, filter, relatedFor],
+    [mode, filter, relatedFor, alertsFor],
   );
+
+  const changeAlerts = (next: string[]) => {
+    if (!result || !themes) return;
+    const theme = themes.find((t) => t.label === result.query);
+    if (!theme) return;
+    void setThemes(themes.map((t) => (t.id === theme.id ? { ...t, alerts: next } : t)));
+    void search(result.query, mode, result.related, next);
+  };
 
   /** 関連ワードを変えたら、保存テーマにも反映して検索し直す */
   const changeRelated = (next: string[]) => {
@@ -294,12 +306,27 @@ export function SearchView() {
             onChange={changeRelated}
           />
 
+          {themes?.some((t) => t.label === result.query) && result.mode === "live" && (
+            <AlertFeeds feeds={alertsFor(result.query)} theme={result.query} onChange={changeAlerts} />
+          )}
+
           <ProviderLine result={result} />
+
+          <p className="x-search">
+            X内の投稿は
+            <a href={xSearchUrl(result.query)} target="_blank" rel="noopener noreferrer" className="textlink">
+              Xで「{result.query}」を探す
+            </a>
+            → 気になる投稿の「リンクをコピー」→ 上の「コピーしたリンクを追加」で取り込めます(無料)。
+          </p>
 
           {filter === "x" && xReport && xReport.state !== "ok" && result.mode === "live" && (
             <p className="notice">
-              X投稿検索は{xReport.state === "unconfigured" ? "未接続です" : `取得できませんでした(${xReport.message})`}。
-              X投稿のURLを「URLから追加」に貼り付けると、その投稿を候補にできます。
+              X投稿の自動検索は{xReport.state === "unconfigured" ? "未接続です(有料のため)" : `取得できませんでした(${xReport.message})`}。
+              <a href={xSearchUrl(result.query)} target="_blank" rel="noopener noreferrer" className="textlink">
+                Xで「{result.query}」を探す
+              </a>
+              と、Xの検索画面が開きます。気になる投稿で「共有 → リンクをコピー」して、上の「コピーしたリンクを追加」を押すと候補になります。
             </p>
           )}
 
@@ -349,6 +376,11 @@ export function SearchView() {
       )}
     </div>
   );
+}
+
+/** Xアプリ/ブラウザで、日本語の最新投稿を検索した画面を開くURL(Xの通常の検索画面。無料) */
+function xSearchUrl(q: string): string {
+  return `https://x.com/search?q=${encodeURIComponent(`${q} lang:ja`)}&f=live`;
 }
 
 function ProviderLine({ result }: { result: SearchResponse }) {

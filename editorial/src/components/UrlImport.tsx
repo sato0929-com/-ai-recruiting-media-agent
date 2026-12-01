@@ -17,7 +17,29 @@ export function UrlImport({ onImported, onSaved }: { onImported: (c: Candidate) 
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!url.trim()) return;
+    await importUrl(url);
+  };
+
+  /** コピーしたリンクを読み取って、そのまま取り込む(iPhoneでは「ペースト」の確認が出る) */
+  const fromClipboard = async () => {
+    setOpen(true);
+    setError(null);
+    try {
+      const text = (await navigator.clipboard.readText()).trim();
+      const found = text.match(/https?:\/\/\S+/)?.[0];
+      if (!found) {
+        setError("コピーした内容にリンクがありませんでした。Xの投稿で「共有 → リンクをコピー」してから押してください。");
+        return;
+      }
+      setUrl(found);
+      await importUrl(found);
+    } catch {
+      setError("コピーした内容を読み取れませんでした。下の欄に貼り付けて「取り込む」を押してください。");
+    }
+  };
+
+  const importUrl = async (raw: string) => {
+    if (!raw.trim()) return;
     setBusy(true);
     setError(null);
     setImported(null);
@@ -25,7 +47,7 @@ export function UrlImport({ onImported, onSaved }: { onImported: (c: Candidate) 
       const res = await fetch("/api/import", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url }),
+        body: JSON.stringify({ url: raw.trim() }),
       });
       const data = (await res.json()) as { candidate?: Candidate; error?: string };
       if (!res.ok || !data.candidate) throw new Error(data.error || "取り込めませんでした");
@@ -40,10 +62,16 @@ export function UrlImport({ onImported, onSaved }: { onImported: (c: Candidate) 
 
   if (!open) {
     return (
-      <button type="button" className="textbutton" onClick={() => setOpen(true)}>
-        <Icon name="link" size={14} />
-        URLから追加
-      </button>
+      <div className="urlimport__buttons">
+        <button type="button" className="textbutton" onClick={() => void fromClipboard()}>
+          <Icon name="copy" size={14} />
+          コピーしたリンクを追加
+        </button>
+        <button type="button" className="textbutton" onClick={() => setOpen(true)}>
+          <Icon name="link" size={14} />
+          URLから追加
+        </button>
+      </div>
     );
   }
 

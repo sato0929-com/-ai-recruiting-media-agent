@@ -31,6 +31,7 @@ export function applyOpToState(s: AppState, op: StateOp, now = new Date().toISOS
           id: t.id,
           label: t.label.trim().slice(0, 40),
           ...(t.related ? { related: t.related.map((r) => r.trim().slice(0, 40)).filter(Boolean).slice(0, 6) } : {}),
+          ...(t.alerts ? { alerts: t.alerts.map((a) => a.trim()).filter((a) => a.startsWith("https://www.google.com/alerts/feeds/")).slice(0, 5) } : {}),
         }));
       break;
     case "saveCandidate": {

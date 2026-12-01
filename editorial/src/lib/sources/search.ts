@@ -9,8 +9,14 @@ import { SourceError } from "./http";
 import { mergeCandidates } from "./merge";
 import { isXConfigured, searchX } from "./xApi";
 import { isAiSearchAvailable, searchWithAi } from "./aiSearch";
+import { readAlerts } from "./alerts";
 
-export async function runSearch(query: string, mode: "live" | "demo", related: string[] = []): Promise<SearchResponse> {
+export async function runSearch(
+  query: string,
+  mode: "live" | "demo",
+  related: string[] = [],
+  alerts: string[] = [],
+): Promise<SearchResponse> {
   const fetchedAt = new Date().toISOString();
   if (mode === "demo") {
     const items = mergeCandidates([query, ...related].map((t) => searchDemo(t)));
@@ -44,6 +50,21 @@ export async function runSearch(query: string, mode: "live" | "demo", related: s
         report: { id: f.id, label: f.label, kind: "article", state: "skipped", count: 0, message: "設定で除外" },
         items: [],
       }),
+    );
+  }
+  if (alerts.length > 0) {
+    tasks.push(
+      (async (): Promise<Result> => {
+        try {
+          const items = await readAlerts(alerts, query);
+          return { report: { id: "google_alerts", label: "Googleアラート", kind: "article", state: "ok", count: items.length }, items };
+        } catch (e) {
+          return {
+            report: { id: "google_alerts", label: "Googleアラート", kind: "article", state: "error", count: 0, message: errMsg(e) },
+            items: [],
+          };
+        }
+      })(),
     );
   }
   tasks.push(
@@ -93,7 +114,12 @@ export async function runSearch(query: string, mode: "live" | "demo", related: s
   const items = mergeCandidates(results.map((r) => r.items));
   const articleReports = results.map((r) => r.report).filter((r) => r.kind === "article" && r.state !== "skipped");
   const failed = articleReports.length > 0 && articleReports.every((r) => r.state === "error");
-  return { query, mode, items, providers: results.map((r) => r.report), failed, fetchedAt, related };
+  // Googleアラートや他の媒体で取れていれば、Google ニュースの失敗は「一部の失敗」として扱う
+  const gnBlocked = results.find((r) => r.report.id === "google_news" && r.report.state === "error");
+  if (gnBlocked && items.length > 0 && results.some((r) => r.report.id === "google_alerts" && r.report.state === "ok")) {
+    gnBlocked.report = { ...gnBlocked.report, state: "skipped" };
+  }
+  return { query, mode, items, providers: results.map((r) => r.report), failed, fetchedAt, related, alertCount: alerts.length };
 }
 
 function errMsg(e: unknown): string {

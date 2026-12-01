@@ -2123,3 +2123,71 @@ p {
   display: inline;
   word-break: break-all;
 }
+
+/* ---------- Google Alerts / X search ---------- */
+
+.alerts {
+  padding: 8px 0 4px;
+}
+
+.alerts__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.alerts__state {
+  font-size: 0.75rem;
+  color: var(--ink-2);
+}
+
+.alerts__body {
+  margin-top: 8px;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.alerts__howto {
+  margin: 0;
+  padding-left: 1.3em;
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+  line-height: 1.7;
+}
+
+.alerts__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.alerts__list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.x-search {
+  font-size: 0.75rem;
+  color: var(--ink-3);
+  padding: 2px 0 8px;
+  line-height: 1.7;
+}
+
+.x-search .textlink {
+  font-size: 0.75rem;
+  margin: 0 4px;
+}
+
+.urlimport__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}

@@ -39,8 +39,9 @@ function getClient(): Anthropic {
   return client;
 }
 
+/** 有料のため、EDITORIAL_AI_SEARCH=on のときだけ使う(既定は使わない) */
 export function isAiSearchAvailable(): boolean {
-  return anthropicKey() !== null;
+  return anthropicKey() !== null && process.env.EDITORIAL_AI_SEARCH?.trim() === "on";
 }
 
 export async function searchWithAi(query: string, related: string[]): Promise<Candidate[]> {

@@ -183,3 +183,21 @@ test("AI Web検索の回答: JSONから記事候補を作り、URLのないも�
   assert.deepEqual(items[1].matchedQueries, ["転職"], "一覧にない語は検索語として扱う");
   assert.deepEqual(parseAiSearch("見つかりませんでした", "転職", []), []);
 });
+
+test("Googleアラート(Atom): 転送URLから元記事のURLを取り出し、見出しのタグを外す", async () => {
+  const { parseFeed, unwrapRedirect } = await import("../src/lib/sources/feedParse");
+  const atom = `<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom"><title>Google アラート - 内定辞退</title>
+<entry><id>tag:google.com,2013:googlealerts/feed:1</id>
+<title type="html">&lt;b&gt;内定辞退&lt;/b&gt;が過去最多に</title>
+<link href="https://www.google.com/url?rct=j&amp;sa=t&amp;url=https://www.example.jp/news/123&amp;ct=ga&amp;cd=CAI&amp;usg=AOv" />
+<published>2026-11-30T03:00:00Z</published><updated>2026-11-30T03:00:00Z</updated>
+<content type="html">企業の&lt;b&gt;内定辞退&lt;/b&gt;率が上昇したと発表。</content></entry></feed>`;
+  const items = parseFeed(atom);
+  assert.equal(items.length, 1);
+  assert.equal(items[0].title, "内定辞退 が過去最多に");
+  assert.equal(items[0].link, "https://www.example.jp/news/123");
+  assert.equal(items[0].description, "企業の 内定辞退 率が上昇したと発表。");
+  assert.equal(items[0].pubDate, "2026-11-30T03:00:00.000Z");
+  assert.equal(unwrapRedirect("https://example.jp/a"), "https://example.jp/a");
+});
