@@ -135,7 +135,16 @@ optional_secret editorial-x-bearer-token X_BEARER_TOKEN "X API の Bearer Token(
 step "7/7 アプリを組み立てて公開(数分かかります)"
 gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet >/dev/null
 docker build -t "${IMAGE}" .
-docker push "${IMAGE}"
+# 送信は一時的な通信エラーで失敗することがあるため、3回まで再試行する
+for i in 1 2 3; do
+  if docker push "${IMAGE}"; then break; fi
+  if (( i == 3 )); then
+    echo "イメージを送信できませんでした。少し待ってから、もう一度 bash deploy/setup.sh を実行してください。" >&2
+    exit 1
+  fi
+  echo "  (送信に失敗したため、15秒後にやり直します… ${i}/3)"
+  sleep 15
+done
 
 gcloud run deploy "${SERVICE}" \
   --image="${IMAGE}" \
