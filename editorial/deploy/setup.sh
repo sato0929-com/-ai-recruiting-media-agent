@@ -22,6 +22,22 @@ fi
 
 step() { printf '\n\033[1m== %s\033[0m\n' "$1"; }
 
+# 作成直後のサービスアカウントは Google Cloud 全体に行き渡るまで数十秒〜数分かかるため、
+# 権限付与が「存在しない」で失敗したら待ってやり直す。
+retry() {
+  local n=0
+  until "$@" >/dev/null 2>&1; do
+    n=$((n + 1))
+    if (( n >= 12 )); then
+      echo "うまくいきませんでした。1分ほど待ってから、もう一度 bash deploy/setup.sh を実行してください。" >&2
+      "$@"   # エラー内容を表示して終了
+      return 1
+    fi
+    echo "  (アカウントの準備を待っています… ${n}/12)"
+    sleep 10
+  done
+}
+
 step "1/7 プロジェクトを選択: ${PROJECT_ID}"
 gcloud config set project "${PROJECT_ID}" >/dev/null
 
@@ -64,17 +80,16 @@ rm -f "${LIFECYCLE_FILE}"
 step "5/7 アプリ専用のサービスアカウント(このバケットと秘密情報だけ使える)"
 if ! gcloud iam service-accounts describe "${RUN_SA}" >/dev/null 2>&1; then
   gcloud iam service-accounts create "${RUN_SA_NAME}" --display-name="LIFTER Editorial (Cloud Run)"
-  sleep 5
 fi
-gcloud storage buckets add-iam-policy-binding "gs://${BUCKET}" \
-  --member="serviceAccount:${RUN_SA}" --role="roles/storage.objectUser" >/dev/null
+retry gcloud storage buckets add-iam-policy-binding "gs://${BUCKET}" \
+  --member="serviceAccount:${RUN_SA}" --role="roles/storage.objectUser"
 
 step "6/7 パスワードとAPIキー(Secret Manager に保存。画面やログには表示しません)"
 secret_exists() { gcloud secrets describe "$1" >/dev/null 2>&1; }
 create_secret() { printf '%s' "$2" | gcloud secrets create "$1" --replication-policy=automatic --data-file=- >/dev/null; }
 grant_secret() {
-  gcloud secrets add-iam-policy-binding "$1" --member="serviceAccount:${RUN_SA}" \
-    --role="roles/secretmanager.secretAccessor" >/dev/null
+  retry gcloud secrets add-iam-policy-binding "$1" --member="serviceAccount:${RUN_SA}" \
+    --role="roles/secretmanager.secretAccessor"
 }
 
 if ! secret_exists editorial-password; then
