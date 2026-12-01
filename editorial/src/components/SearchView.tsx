@@ -445,12 +445,15 @@ function ProviderLine({ result }: { result: SearchResponse }) {
       <button type="button" className="provider-line__toggle" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
         検索対象の媒体
         <span className="provider-line__summary">
-          {shown.map((p) => (
+          {shown
+            .filter((p) => p.state !== "ok" || p.count > 0)
+            .map((p) => (
             <span key={p.id} className={`dot dot--${p.state}`} title={p.message}>
               {p.label.replace(" 投稿検索", "")}
               {p.state === "ok" ? ` ${p.count}` : p.state === "unconfigured" ? " 未接続" : " 失敗"}
             </span>
-          ))}
+            ))}
+          <span className="provider-line__more">ほか{shown.filter((p) => p.state === "ok" && p.count === 0).length}媒体</span>
         </span>
         <Icon name="chevronDown" size={14} />
       </button>
