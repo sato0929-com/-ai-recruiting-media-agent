@@ -11,7 +11,7 @@ import {
   stripTags,
   truncate,
 } from "../text/normalize";
-import { fetchText } from "./http";
+import { fetchText, SourceError } from "./http";
 
 const parser = new XMLParser({
   ignoreAttributes: false,
@@ -69,6 +69,42 @@ export function parseFeed(xml: string): FeedItem[] {
 
 const ACCEPT = { Accept: "application/rss+xml, application/xml, text/xml" };
 
+// 同じフィードを短時間に何度も取りに行かない(アクセス制限を受けにくくし、表示も速くする)
+const CACHE_TTL_MS = 10 * 60 * 1000;
+const cache = new Map<string, { at: number; xml: string }>();
+
+async function fetchFeedXml(url: string): Promise<string> {
+  const hit = cache.get(url);
+  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.xml;
+  const { text } = await fetchText(url, { headers: ACCEPT });
+  // フィードではない応答(アクセス制限・確認ページなど)を「0件」と取り違えない
+  if (!/<rss[\s>]|<rdf:RDF[\s>]|<feed[\s>]/.test(text.slice(0, 2000))) {
+    console.warn(`[sources] not a feed: ${new URL(url).host}`);
+    throw new SourceError("フィードではない応答が返りました(アクセス制限の可能性)");
+  }
+  cache.set(url, { at: Date.now(), xml: text });
+  if (cache.size > 300) cache.delete(cache.keys().next().value as string);
+  return text;
+}
+
+/** 同時に送るリクエスト数を絞って順に実行する */
+async function mapLimited<T, R>(items: T[], limit: number, fn: (item: T, index: number) => Promise<R>): Promise<PromiseSettledResult<R>[]> {
+  const results: PromiseSettledResult<R>[] = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      try {
+        results[i] = { status: "fulfilled", value: await fn(items[i], i) };
+      } catch (reason) {
+        results[i] = { status: "rejected", reason };
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return results;
+}
+
 /** 検索語1つ+関連ワードで、1つの媒体を検索する。関連ワードの取得に一部失敗しても、取れた分は返す。 */
 export async function searchFeedTerms(
   feed: FeedDef,
@@ -78,21 +114,19 @@ export async function searchFeedTerms(
 ): Promise<Candidate[]> {
   if (feed.type === "search") {
     const terms = [query, ...related];
-    const results = await Promise.allSettled(
-      terms.map(async (term, i) => {
+    const results = await mapLimited(terms, 2, async (term, i) => {
         const url = (feed.url as (q: string) => string)(term);
-        const { text: xml } = await fetchText(url, { headers: ACCEPT });
+        const xml = await fetchFeedXml(url);
         return parseFeed(xml)
           .slice(0, i === 0 ? limits.main : limits.related)
           .map((item) => toCandidate(feed, item, [term]));
-      }),
-    );
+    });
     const ok = results.filter((r): r is PromiseFulfilledResult<Candidate[]> => r.status === "fulfilled");
     if (ok.length === 0) throw (results[0] as PromiseRejectedResult).reason;
     return ok.flatMap((r) => r.value);
   }
   // 固定フィードは1回だけ取得し、検索語・関連ワードのどれかを含む記事を拾う
-  const { text: xml } = await fetchText(feed.url as string, { headers: ACCEPT });
+  const xml = await fetchFeedXml(feed.url as string);
   const terms = [query, ...related].map((t) => ({ t, parts: queryTerms(t) }));
   return parseFeed(xml)
     .map((item) => {

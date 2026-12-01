@@ -174,6 +174,7 @@ export function SearchView() {
   };
   const visible = filter === "all" ? items : items.filter((i) => i.kind === filter);
   const xReport = result?.providers.find((p) => p.id === "x_api");
+  const articleErrors = (result?.providers ?? []).filter((p) => p.kind === "article" && p.state === "error");
 
   return (
     <div className="page page--search">
@@ -302,10 +303,35 @@ export function SearchView() {
             </p>
           )}
 
-          {visible.length === 0 ? (
+          {articleErrors.length > 0 && visible.length > 0 && (
+            <p className="notice notice--error">
+              一部の媒体から取得できませんでした:{articleErrors.map((p) => `${p.label}(${p.message})`).join("、")}。表示しているのは取得できた分だけです。
+            </p>
+          )}
+
+          {visible.length === 0 && articleErrors.length > 0 && filter !== "x" ? (
+            <div className="state state--error" role="alert">
+              <p className="state__title">記事を取得できなかったため、結果が出ていません</p>
+              <ul className="state__list">
+                {articleErrors.map((p) => (
+                  <li key={p.id}>
+                    {p.label}:{p.message}
+                  </li>
+                ))}
+              </ul>
+              <p className="muted">「該当する記事がない」のではなく、取得に失敗しています。少し時間をおいて再試行してください。</p>
+              <div className="state__actions">
+                <button type="button" className="btn btn--primary" onClick={() => void search(result.query, mode, result.related)}>
+                  再試行
+                </button>
+              </div>
+            </div>
+          ) : visible.length === 0 ? (
             <div className="state state--empty">
               <p className="state__title">該当する情報が見つかりませんでした</p>
-              <p className="muted">語を短くする(例:「飲食店 人手不足」→「人手不足」)、言い換える、または別の絞り込みを試してください。</p>
+              <p className="muted">
+                取得はできましたが、該当する記事がありませんでした。語を短くする(例:「飲食店 人手不足」→「人手不足」)、カタカナ/英語の表記を変える(例:Indeed → インディード)、または関連ワードを追加してください。
+              </p>
             </div>
           ) : (
             <ul className="cand-list">

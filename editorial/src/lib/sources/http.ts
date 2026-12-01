@@ -25,6 +25,12 @@ export async function fetchText(url: string, init: RequestInit = {}): Promise<{ 
     const reason = e instanceof Error && e.name === "TimeoutError" ? "タイムアウト" : "接続できませんでした";
     throw new SourceError(reason);
   }
-  if (!res.ok) throw new SourceError(`HTTP ${res.status}`, res.status);
+  if (!res.ok) {
+    console.warn(`[sources] HTTP ${res.status}: ${new URL(url).host}`);
+    if (res.status === 429 || res.status === 503) {
+      throw new SourceError(`アクセスが多すぎるため一時的に制限されています(HTTP ${res.status})`, res.status);
+    }
+    throw new SourceError(`HTTP ${res.status}`, res.status);
+  }
   return { text: await res.text(), finalUrl: res.url || url, contentType: res.headers.get("content-type") || "" };
 }

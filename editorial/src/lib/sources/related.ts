@@ -2,6 +2,14 @@
 // 画面で追加・削除でき、保存テーマならテーマごとに保存される。サーバー/クライアント共通。
 
 const DICTIONARY: { match: RegExp; related: string[] }[] = [
+  // 社名・サービス名は英語/カタカナの表記ゆれを関連ワードで補う
+  { match: /indeed|インディード/i, related: ["インディード", "Indeed 求人", "Indeed Hiring Lab", "求人検索エンジン"] },
+  { match: /リクルート|recruit/i, related: ["リクルートHD", "リクナビ", "タウンワーク", "Indeed"] },
+  { match: /マイナビ|mynavi/i, related: ["マイナビ 調査", "マイナビ転職", "マイナビバイト"] },
+  { match: /ビズリーチ|bizreach/i, related: ["BizReach", "ビジョナル", "ダイレクトリクルーティング"] },
+  { match: /doda|デューダ/i, related: ["doda 転職", "パーソルキャリア", "転職求人倍率"] },
+  { match: /linkedin|リンクトイン/i, related: ["リンクトイン", "LinkedIn 採用"] },
+  { match: /タウンワーク|バイトル|アルバイト求人/, related: ["タウンワーク", "バイトル", "アルバイト 時給"] },
   { match: /採用市場|採用動向/, related: ["有効求人倍率", "中途採用", "採用難", "人材獲得競争", "転職市場"] },
   { match: /内定辞退|内定/, related: ["内定承諾", "内定者フォロー", "新卒採用", "辞退率", "入社前研修"] },
   { match: /飲食.*人手不足|人手不足.*飲食/, related: ["外食 人手不足", "飲食 アルバイト", "飲食店 採用", "外食産業 人材", "飲食店 時短営業"] },
