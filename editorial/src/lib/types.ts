@@ -76,6 +76,8 @@ export interface SearchResponse {
   /** ライブ検索ですべての記事ソースが失敗した */
   failed: boolean;
   fetchedAt: string;
+  /** 一緒に検索した関連ワード */
+  related: string[];
 }
 
 export type Angle = "A" | "B" | "C";
@@ -139,6 +141,8 @@ export interface Draft {
 export interface Theme {
   id: string;
   label: string;
+  /** 一緒に検索する関連ワード(未設定なら初期候補を使う) */
+  related?: string[];
 }
 
 export interface AppState {

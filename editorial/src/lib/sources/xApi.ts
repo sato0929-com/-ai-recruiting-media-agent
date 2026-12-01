@@ -29,17 +29,29 @@ export function isXConfigured(): boolean {
   return xBearerToken() !== null;
 }
 
-function buildQuery(q: string): string {
-  // 日本語の投稿、RT・返信を除外。記事との対応付けのためリンク付き投稿を優先はしない(本文のみの論点も拾う)。
-  const base = q.trim().slice(0, 400);
-  return `${base} lang:ja -is:retweet -is:reply`;
+function quoteTerm(t: string): string {
+  const s = t.trim().replace(/"/g, "");
+  return /\s/.test(s) ? `"${s}"` : s;
 }
 
-export async function searchX(query: string): Promise<Candidate[]> {
+/** 検索語と関連ワードを OR でつなぎ、1回のリクエストで検索する(課金は取得件数ごとのため、回数を増やさない) */
+export function buildXQuery(q: string, related: string[] = []): string {
+  const suffix = " lang:ja -is:retweet -is:reply";
+  const terms = [q, ...related].map(quoteTerm).filter(Boolean);
+  let body = terms.length > 1 ? `(${terms.join(" OR ")})` : terms[0] ?? "";
+  // クエリ長の上限(512文字)に収まるよう、関連ワードを後ろから減らす
+  while (body.length + suffix.length > 500 && terms.length > 1) {
+    terms.pop();
+    body = terms.length > 1 ? `(${terms.join(" OR ")})` : terms[0];
+  }
+  return body + suffix;
+}
+
+export async function searchX(query: string, related: string[] = []): Promise<Candidate[]> {
   const token = xBearerToken();
   if (!token) throw new SourceError("未接続");
   const params = new URLSearchParams({
-    query: buildQuery(query),
+    query: buildXQuery(query, related),
     max_results: String(xMaxResults()),
     "tweet.fields": "created_at,entities,author_id",
     expansions: "author_id",

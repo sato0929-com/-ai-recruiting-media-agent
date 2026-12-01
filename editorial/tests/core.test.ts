@@ -134,3 +134,13 @@ test("Xの投稿画面URL(Web Intent): 記事リンクは記事URL、引用は�
   assert.equal(quote.searchParams.get("url"), c.xPost!.url);
   assert.equal(xIntentUrl({ format: "link", body: "  ", linkUrl: "https://example.jp", candidate: c }), null);
 });
+
+test("関連ワード: テーマから初期候補を出し、重複・上限を整える", async () => {
+  const { suggestRelated, cleanRelated, MAX_RELATED } = await import("../src/lib/sources/related");
+  assert.ok(suggestRelated("採用市場").includes("有効求人倍率"));
+  assert.ok(suggestRelated("生成AI").length > 0);
+  assert.ok(suggestRelated("飲食店の人手不足").some((w) => w.includes("外食")));
+  assert.deepEqual(suggestRelated("天気予報"), []);
+  assert.deepEqual(cleanRelated(["a", " a ", "", "採用市場", "b"], "採用市場"), ["a", "b"]);
+  assert.equal(cleanRelated(Array.from({ length: 10 }, (_, i) => `w${i}`), "q").length, MAX_RELATED);
+});

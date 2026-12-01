@@ -67,34 +67,63 @@ export function parseFeed(xml: string): FeedItem[] {
     .filter((i) => i.title && i.link);
 }
 
+const ACCEPT = { Accept: "application/rss+xml, application/xml, text/xml" };
+
+/** 検索語1つ+関連ワードで、1つの媒体を検索する。関連ワードの取得に一部失敗しても、取れた分は返す。 */
+export async function searchFeedTerms(
+  feed: FeedDef,
+  query: string,
+  related: string[],
+  limits = { main: 40, related: 15, filter: 30 },
+): Promise<Candidate[]> {
+  if (feed.type === "search") {
+    const terms = [query, ...related];
+    const results = await Promise.allSettled(
+      terms.map(async (term, i) => {
+        const url = (feed.url as (q: string) => string)(term);
+        const { text: xml } = await fetchText(url, { headers: ACCEPT });
+        return parseFeed(xml)
+          .slice(0, i === 0 ? limits.main : limits.related)
+          .map((item) => toCandidate(feed, item, [term]));
+      }),
+    );
+    const ok = results.filter((r): r is PromiseFulfilledResult<Candidate[]> => r.status === "fulfilled");
+    if (ok.length === 0) throw (results[0] as PromiseRejectedResult).reason;
+    return ok.flatMap((r) => r.value);
+  }
+  // 固定フィードは1回だけ取得し、検索語・関連ワードのどれかを含む記事を拾う
+  const { text: xml } = await fetchText(feed.url as string, { headers: ACCEPT });
+  const terms = [query, ...related].map((t) => ({ t, parts: queryTerms(t) }));
+  return parseFeed(xml)
+    .map((item) => {
+      const hay = `${item.title} ${item.description}`;
+      return { item, matched: terms.filter(({ parts }) => matchesAllTerms(hay, parts)).map(({ t }) => t) };
+    })
+    .filter(({ matched }) => matched.length > 0)
+    .slice(0, limits.filter)
+    .map(({ item, matched }) => toCandidate(feed, item, matched));
+}
+
 export async function searchFeed(feed: FeedDef, query: string, limit = 20): Promise<Candidate[]> {
-  const url = typeof feed.url === "function" ? feed.url(query) : feed.url;
-  const { text: xml } = await fetchText(url, { headers: { Accept: "application/rss+xml, application/xml, text/xml" } });
-  const items = parseFeed(xml);
-  const terms = queryTerms(query);
+  return (await searchFeedTerms(feed, query, [], { main: limit, related: 0, filter: limit })).slice(0, limit);
+}
 
-  const filtered =
-    feed.type === "search"
-      ? items
-      : items.filter((i) => matchesAllTerms(`${i.title} ${i.description}`, terms));
-
-  return filtered.slice(0, limit).map((i): Candidate => {
-    const source = i.sourceName || feed.label;
-    const title = feed.id === "google_news" ? stripSourceSuffix(i.title, i.sourceName ?? undefined) : i.title;
-    // Google ニュースの description は見出しの繰り返しなので要点として使わない
-    const summary = feed.id === "google_news" ? "" : truncate(i.description, 180);
-    return {
-      id: candidateIdFor(i.link),
-      kind: "article",
-      title,
-      source,
-      publishedAt: i.pubDate,
-      summary,
-      url: i.link,
-      provider: feed.id,
-      contentLevel: summary ? "summary" : "headline",
-      isDemo: false,
-      matchedQueries: [query],
-    };
-  });
+function toCandidate(feed: FeedDef, i: FeedItem, matchedQueries: string[]): Candidate {
+  const source = i.sourceName || feed.label;
+  const title = feed.id === "google_news" ? stripSourceSuffix(i.title, i.sourceName ?? undefined) : i.title;
+  // Google ニュースの description は見出しの繰り返しなので要点として使わない
+  const summary = feed.id === "google_news" ? "" : truncate(i.description, 180);
+  return {
+    id: candidateIdFor(i.link),
+    kind: "article",
+    title,
+    source,
+    publishedAt: i.pubDate,
+    summary,
+    url: i.link,
+    provider: feed.id,
+    contentLevel: summary ? "summary" : "headline",
+    isDemo: false,
+    matchedQueries,
+  };
 }

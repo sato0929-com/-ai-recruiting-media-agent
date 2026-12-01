@@ -2068,3 +2068,40 @@ p {
 .sheet__logout {
   margin-top: 12px;
 }
+
+/* ---------- Related words ---------- */
+
+.related {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 12px 0 4px;
+}
+
+.related__label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--ink-3);
+}
+
+.related__hint {
+  flex-basis: 100%;
+  font-size: 0.6875rem;
+  color: var(--ink-3);
+}
+
+.chips--small {
+  gap: 6px;
+}
+
+.chip-form__input--small {
+  height: 30px;
+  width: 9em;
+  font-size: 1rem;
+}
+
+.more-button {
+  margin-top: 20px;
+}

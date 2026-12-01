@@ -12,7 +12,9 @@ import {
   type Filter,
 } from "@/lib/client/session";
 import type { Candidate, SearchResponse } from "@/lib/types";
+import { suggestRelated } from "@/lib/sources/related";
 import { CandidateItem } from "./CandidateItem";
+import { RelatedWords } from "./RelatedWords";
 import { Icon } from "./Icon";
 import { ThemeChips } from "./ThemeChips";
 import { UrlImport } from "./UrlImport";
@@ -21,7 +23,10 @@ type Phase = "idle" | "loading" | "done" | "error";
 
 export function SearchView() {
   const router = useRouter();
-  const { toast } = useAppState();
+  const { toast, state, setThemes } = useAppState();
+  const themes = state?.themes;
+  const PAGE = 30;
+  const [shown, setShown] = useState(PAGE);
   const [input, setInput] = useState("");
   const [mode, setMode] = useState<"live" | "demo">("live");
   const [filter, setFilter] = useState<Filter>("all");
@@ -85,8 +90,17 @@ export function SearchView() {
     };
   }, [persist]);
 
+  /** 保存テーマならテーマの関連ワード、なければ初期候補 */
+  const relatedFor = useCallback(
+    (q: string): string[] => {
+      const theme = themes?.find((t) => t.label === q.trim());
+      return theme?.related ?? suggestRelated(q);
+    },
+    [themes],
+  );
+
   const search = useCallback(
-    async (q: string, m: "live" | "demo" = mode) => {
+    async (q: string, m: "live" | "demo" = mode, relatedOverride?: string[]) => {
       const query = q.trim();
       if (!query) {
         inputRef.current?.focus();
@@ -98,12 +112,17 @@ export function SearchView() {
       setFetchError(null);
       inputRef.current?.blur();
       try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(query)}&mode=${m}`, { cache: "no-store" });
+        const related = relatedOverride ?? relatedFor(query);
+        const res = await fetch(
+          `/api/search?q=${encodeURIComponent(query)}&mode=${m}&related=${encodeURIComponent(related.join(","))}`,
+          { cache: "no-store" },
+        );
         if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error || `HTTP ${res.status}`);
         const data = (await res.json()) as SearchResponse;
         if (id !== reqId.current) return;
         rememberCandidates(data.items);
         setResult(data);
+        setShown(PAGE);
         setPhase(data.failed ? "error" : "done");
         saveSearchSnapshot({ query, mode: m, filter, result: data, scrollY: 0 });
         window.scrollTo(0, 0);
@@ -114,8 +133,16 @@ export function SearchView() {
         setPhase("error");
       }
     },
-    [mode, filter],
+    [mode, filter, relatedFor],
   );
+
+  /** 関連ワードを変えたら、保存テーマにも反映して検索し直す */
+  const changeRelated = (next: string[]) => {
+    if (!result) return;
+    const theme = themes?.find((t) => t.label === result.query);
+    if (theme && themes) void setThemes(themes.map((t) => (t.id === theme.id ? { ...t, related: next } : t)));
+    void search(result.query, mode, next);
+  };
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -260,6 +287,12 @@ export function SearchView() {
             </div>
           </div>
 
+          <RelatedWords
+            words={result.related ?? []}
+            isTheme={!!themes?.some((t) => t.label === result.query)}
+            onChange={changeRelated}
+          />
+
           <ProviderLine result={result} />
 
           {filter === "x" && xReport && xReport.state !== "ok" && result.mode === "live" && (
@@ -276,10 +309,15 @@ export function SearchView() {
             </div>
           ) : (
             <ul className="cand-list">
-              {visible.map((c) => (
+              {visible.slice(0, shown).map((c) => (
                 <CandidateItem key={c.id} candidate={c} onCompose={onCompose} />
               ))}
             </ul>
+          )}
+          {visible.length > shown && (
+            <button type="button" className="btn btn--ghost btn--block more-button" onClick={() => setShown((n) => n + PAGE)}>
+              もっと見る(残り{visible.length - shown}件)
+            </button>
           )}
         </section>
       )}

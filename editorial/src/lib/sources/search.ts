@@ -4,15 +4,15 @@ import "server-only";
 import { enabledFeeds, FEEDS } from "../config";
 import type { Candidate, ProviderReport, SearchResponse } from "../types";
 import { searchDemo } from "./demo";
-import { searchFeed } from "./feeds";
+import { searchFeedTerms } from "./feeds";
 import { SourceError } from "./http";
 import { mergeCandidates } from "./merge";
 import { isXConfigured, searchX } from "./xApi";
 
-export async function runSearch(query: string, mode: "live" | "demo"): Promise<SearchResponse> {
+export async function runSearch(query: string, mode: "live" | "demo", related: string[] = []): Promise<SearchResponse> {
   const fetchedAt = new Date().toISOString();
   if (mode === "demo") {
-    const items = mergeCandidates([searchDemo(query)]);
+    const items = mergeCandidates([query, ...related].map((t) => searchDemo(t)));
     return {
       query,
       mode,
@@ -20,6 +20,7 @@ export async function runSearch(query: string, mode: "live" | "demo"): Promise<S
       providers: [{ id: "demo", label: "デモ用サンプル", kind: "article", state: "ok", count: items.length }],
       failed: false,
       fetchedAt,
+      related,
     };
   }
 
@@ -27,7 +28,7 @@ export async function runSearch(query: string, mode: "live" | "demo"): Promise<S
   type Result = { report: ProviderReport; items: Candidate[] };
   const tasks: Promise<Result>[] = feeds.map(async (feed): Promise<Result> => {
     try {
-      const items = await searchFeed(feed, query);
+      const items = await searchFeedTerms(feed, query, related);
       return { report: { id: feed.id, label: feed.label, kind: "article", state: "ok", count: items.length }, items };
     } catch (e) {
       return {
@@ -60,7 +61,7 @@ export async function runSearch(query: string, mode: "live" | "demo"): Promise<S
         };
       }
       try {
-        const items = await searchX(query);
+        const items = await searchX(query, related);
         return { report: { id: "x_api", label: "X 投稿検索", kind: "x", state: "ok", count: items.length }, items };
       } catch (e) {
         return { report: { id: "x_api", label: "X 投稿検索", kind: "x", state: "error", count: 0, message: errMsg(e) }, items: [] };
@@ -72,7 +73,7 @@ export async function runSearch(query: string, mode: "live" | "demo"): Promise<S
   const items = mergeCandidates(results.map((r) => r.items));
   const articleReports = results.map((r) => r.report).filter((r) => r.kind === "article" && r.state !== "skipped");
   const failed = articleReports.length > 0 && articleReports.every((r) => r.state === "error");
-  return { query, mode, items, providers: results.map((r) => r.report), failed, fetchedAt };
+  return { query, mode, items, providers: results.map((r) => r.report), failed, fetchedAt, related };
 }
 
 function errMsg(e: unknown): string {
