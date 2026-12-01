@@ -12,6 +12,7 @@ PCを開いていなくても、iPhoneからURLを開くだけで LIFTER Editori
 | アプリの実行 | Cloud Run(東京) | 使っていない間は停止し、開いたときだけ起動 |
 | 保存データ | Cloud Storage `recruiting-media-agent-editorial` | 非公開。過去の版を30日間保持(誤操作からの復元用) |
 | パスワード・APIキー | Secret Manager | 画面・ログ・GitHubには出さない |
+| アプリの組み立て | Cloud Build(専用サービスアカウント `editorial-build`) | Google Cloud の中で組み立て、Artifact Registry に保存。Cloud Shell から直接送る方式は組織のネットワーク設定で接続できなかったため不採用 |
 | ログイン | アプリ内のパスワード認証 | 30日間ログイン保持。失敗が続くと一時的に受付停止 |
 
 ## 費用の目安

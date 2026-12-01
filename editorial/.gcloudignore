@@ -1,0 +1,10 @@
+# Cloud Build に送らないファイル
+.gcloudignore
+.git
+node_modules
+.next
+data/*.json
+data/*.tmp
+.env
+.env.*
+*.tsbuildinfo

@@ -1,0 +1,10 @@
+# Cloud Build でアプリのイメージを組み立てて Artifact Registry に保存する(deploy/setup.sh から使う)
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ["build", "-t", "${_IMAGE}", "."]
+images:
+  - "${_IMAGE}"
+options:
+  # 専用のサービスアカウントで動かすため、ログは Cloud Logging のみに出す
+  logging: CLOUD_LOGGING_ONLY
+timeout: 1200s

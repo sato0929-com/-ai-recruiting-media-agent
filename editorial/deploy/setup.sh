@@ -12,6 +12,9 @@ REPO="editorial"
 BUCKET="${PROJECT_ID}-editorial"             # 保存データ置き場(非公開)
 RUN_SA_NAME="editorial-run"
 RUN_SA="${RUN_SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
+BUILD_SA_NAME="editorial-build"
+BUILD_SA="${BUILD_SA_NAME}@${PROJECT_ID}.iam.gserviceaccount.com"
+BUILD_BUCKET="${PROJECT_ID}-editorial-build"  # Cloud Build に渡すソースの一時置き場
 IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPO}/app:$(date +%Y%m%d-%H%M%S)"
 
 cd "$(dirname "$0")/.."
@@ -43,7 +46,7 @@ gcloud config set project "${PROJECT_ID}" >/dev/null
 
 step "2/7 必要な機能(API)を有効化"
 gcloud services enable run.googleapis.com artifactregistry.googleapis.com \
-  secretmanager.googleapis.com storage.googleapis.com
+  secretmanager.googleapis.com storage.googleapis.com cloudbuild.googleapis.com
 
 step "3/7 アプリのイメージ置き場(Artifact Registry)"
 if ! gcloud artifacts repositories describe "${REPO}" --location="${REGION}" >/dev/null 2>&1; then
@@ -132,19 +135,33 @@ optional_secret() { # $1=secret名 $2=環境変数名 $3=説明
 optional_secret editorial-anthropic-api-key ANTHROPIC_API_KEY "Claude の APIキー(コメント案の自動生成用)"
 optional_secret editorial-x-bearer-token X_BEARER_TOKEN "X API の Bearer Token(X投稿の検索用・従量課金)"
 
-step "7/7 アプリを組み立てて公開(数分かかります)"
-gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet >/dev/null
-docker build -t "${IMAGE}" .
-# 送信は一時的な通信エラーで失敗することがあるため、3回まで再試行する
-for i in 1 2 3; do
-  if docker push "${IMAGE}"; then break; fi
-  if (( i == 3 )); then
-    echo "イメージを送信できませんでした。少し待ってから、もう一度 bash deploy/setup.sh を実行してください。" >&2
-    exit 1
-  fi
-  echo "  (送信に失敗したため、15秒後にやり直します… ${i}/3)"
-  sleep 15
-done
+step "7/7 アプリを組み立てて公開(Google Cloud の中で組み立てます。5〜10分かかります)"
+# 組み立て専用のサービスアカウント(ソースの読み取り・ログ出力・イメージ保存だけ)
+if ! gcloud iam service-accounts describe "${BUILD_SA}" >/dev/null 2>&1; then
+  gcloud iam service-accounts create "${BUILD_SA_NAME}" --display-name="LIFTER Editorial (Cloud Build)"
+fi
+if ! gcloud storage buckets describe "gs://${BUILD_BUCKET}" >/dev/null 2>&1; then
+  gcloud storage buckets create "gs://${BUILD_BUCKET}" --location="${REGION}" \
+    --uniform-bucket-level-access --public-access-prevention
+  # 送ったソースは7日で自動削除
+  BUILD_LIFECYCLE="$(mktemp)"
+  echo '{"rule": [{"action": {"type": "Delete"}, "condition": {"age": 7}}]}' > "${BUILD_LIFECYCLE}"
+  gcloud storage buckets update "gs://${BUILD_BUCKET}" --lifecycle-file="${BUILD_LIFECYCLE}" >/dev/null
+  rm -f "${BUILD_LIFECYCLE}"
+fi
+retry gcloud storage buckets add-iam-policy-binding "gs://${BUILD_BUCKET}" \
+  --member="serviceAccount:${BUILD_SA}" --role="roles/storage.objectViewer"
+retry gcloud artifacts repositories add-iam-policy-binding "${REPO}" --location="${REGION}" \
+  --member="serviceAccount:${BUILD_SA}" --role="roles/artifactregistry.writer"
+retry gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
+  --member="serviceAccount:${BUILD_SA}" --role="roles/logging.logWriter" --condition=None
+
+gcloud builds submit . \
+  --config=deploy/cloudbuild.yaml \
+  --substitutions="_IMAGE=${IMAGE}" \
+  --service-account="projects/${PROJECT_ID}/serviceAccounts/${BUILD_SA}" \
+  --gcs-source-staging-dir="gs://${BUILD_BUCKET}/source" \
+  --region="${REGION}"
 
 gcloud run deploy "${SERVICE}" \
   --image="${IMAGE}" \
