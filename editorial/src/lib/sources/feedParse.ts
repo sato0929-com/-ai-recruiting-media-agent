@@ -40,6 +40,11 @@ export function unwrapRedirect(link: string): string {
       const target = u.searchParams.get("url") || u.searchParams.get("q");
       if (target && /^https?:\/\//.test(target)) return target;
     }
+    // Bing ニュースの転送URL(/news/apiclick.aspx?...&url=元記事)
+    if (/(^|\.)bing\.com$/.test(u.hostname) && /\/apiclick\.aspx$/i.test(u.pathname)) {
+      const target = u.searchParams.get("url");
+      if (target && /^https?:\/\//.test(target)) return target;
+    }
   } catch {
     /* そのまま返す */
   }
@@ -87,10 +92,10 @@ export function parseFeed(xml: string): FeedItem[] {
       const date = pub ? new Date(pub) : null;
       return {
         title: stripTags(text(it.title)),
-        link: text(it.link).trim(),
+        link: unwrapRedirect(text(it.link).trim()),
         description: stripTags(text(it.description)),
         pubDate: date && !Number.isNaN(date.getTime()) ? date.toISOString() : null,
-        sourceName: text(it.source) || null,
+        sourceName: text(it.source) || text(it["News:Source"]) || null,
       };
     })
     .filter((i) => i.title && i.link);

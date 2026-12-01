@@ -201,3 +201,16 @@ test("Googleアラート(Atom): 転送URLから元記事のURLを取り出し、
   assert.equal(items[0].pubDate, "2026-11-30T03:00:00.000Z");
   assert.equal(unwrapRedirect("https://example.jp/a"), "https://example.jp/a");
 });
+
+test("Bing ニュースRSS: 転送URLから元記事URL、媒体名、要点を取り出す", async () => {
+  const { parseFeed } = await import("../src/lib/sources/feedParse");
+  const rss = `<?xml version="1.0" encoding="utf-8" ?><rss version="2.0" xmlns:News="https://www.bing.com/news/search?q=x&amp;format=rss"><channel><title>転職 - Bing</title>
+<item><title>若者はなぜ東京へ転職？</title><link>http://www.bing.com/news/apiclick.aspx?ref=FexRss&amp;aid=&amp;tid=abc&amp;url=https%3a%2f%2fwww.asahi.com%2farticles%2fAST1.html&amp;c=1&amp;mkt=ja-jp</link>
+<description>地方から東京へ転職した20代は、人間関係や社風を退職理由に挙げている。</description><pubDate>Mon, 30 Nov 2026 16:00:00 GMT</pubDate><News:Source>朝日新聞デジタル</News:Source></item>
+</channel></rss>`;
+  const [item] = parseFeed(rss);
+  assert.equal(item.link, "https://www.asahi.com/articles/AST1.html");
+  assert.equal(item.sourceName, "朝日新聞デジタル");
+  assert.ok(item.description.startsWith("地方から東京へ転職した20代"));
+  assert.equal(item.pubDate, "2026-11-30T16:00:00.000Z");
+});

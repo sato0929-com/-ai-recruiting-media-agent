@@ -87,6 +87,7 @@ async function searchFeedTermsInner(
         const url = (feed.url as (q: string) => string)(term);
         const xml = await fetchFeedXml(url);
         return parseFeed(xml)
+          .filter((item) => !isPersonalBlog(item.link))
           .slice(0, i === 0 ? limits.main : limits.related)
           .map((item) => toCandidate(feed, item, [term]));
     });
@@ -105,6 +106,17 @@ async function searchFeedTermsInner(
     .filter(({ matched }) => matched.length > 0)
     .slice(0, limits.filter)
     .map(({ item, matched }) => toCandidate(feed, item, matched));
+}
+
+/** 「世の中の情報」に絞るため、個人ブログのサービスは除く */
+const PERSONAL_BLOG_HOSTS = /(^|\.)(note\.com|note\.mu|ameblo\.jp|hatenablog\.(com|jp)|hatenadiary\.(com|jp)|livedoor\.blog|blog\.livedoor\.jp|fc2\.com|seesaa\.net|qiita\.com|zenn\.dev|medium\.com)$/i;
+
+export function isPersonalBlog(url: string): boolean {
+  try {
+    return PERSONAL_BLOG_HOSTS.test(new URL(url).hostname);
+  } catch {
+    return false;
+  }
 }
 
 export async function searchFeed(feed: FeedDef, query: string, limit = 20): Promise<Candidate[]> {

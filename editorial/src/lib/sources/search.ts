@@ -115,8 +115,9 @@ export async function runSearch(
   const articleReports = results.map((r) => r.report).filter((r) => r.kind === "article" && r.state !== "skipped");
   const failed = articleReports.length > 0 && articleReports.every((r) => r.state === "error");
   // Googleアラートや他の媒体で取れていれば、Google ニュースの失敗は「一部の失敗」として扱う
+  // 他の媒体(Bing ニュース等)で記事が取れていれば、Google ニュースの拒否は表に出さない
   const gnBlocked = results.find((r) => r.report.id === "google_news" && r.report.state === "error");
-  if (gnBlocked && items.length > 0 && results.some((r) => r.report.id === "google_alerts" && r.report.state === "ok")) {
+  if (gnBlocked && items.length > 0) {
     gnBlocked.report = { ...gnBlocked.report, state: "skipped" };
   }
   return { query, mode, items, providers: results.map((r) => r.report), failed, fetchedAt, related, alertCount: alerts.length };

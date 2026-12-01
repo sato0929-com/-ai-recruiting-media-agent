@@ -4,6 +4,7 @@ export type CandidateKind = "article" | "x";
 
 /** 候補をどこから取得したか */
 export type ProviderId =
+  | "bing_news"
   | "google_news"
   | "itmedia_business"
   | "itmedia_aiplus"

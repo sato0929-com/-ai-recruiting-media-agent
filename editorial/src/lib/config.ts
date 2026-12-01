@@ -44,6 +44,14 @@ export interface FeedDef {
 
 export const FEEDS: FeedDef[] = [
   {
+    id: "bing_news",
+    label: "Bing ニュース検索",
+    type: "search",
+    url: (q) =>
+      `https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss&setlang=ja&cc=JP&mkt=ja-JP`,
+    note: "国内の新聞・専門メディア・企業発表を横断検索。見出し・媒体名・日付・要点を取得。個人ブログ(note等)は除外。サーバーからも取得できる。",
+  },
+  {
     id: "google_news",
     label: "Google ニュース検索",
     type: "search",
