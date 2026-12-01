@@ -1,13 +1,27 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Icon } from "./Icon";
 
 const PREFIX = "https://www.google.com/alerts/feeds/";
 
 /** 保存テーマに Googleアラート のRSSを登録する(無料で新着記事を取り込む) */
-export function AlertFeeds({ feeds, theme, onChange }: { feeds: string[]; theme: string; onChange: (next: string[]) => void }) {
-  const [open, setOpen] = useState(false);
+export function AlertFeeds({
+  feeds,
+  theme,
+  onChange,
+  defaultOpen = false,
+}: {
+  feeds: string[];
+  theme: string;
+  onChange: (next: string[]) => void;
+  defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  const boxRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (defaultOpen) boxRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [defaultOpen]);
   const [url, setUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -25,7 +39,7 @@ export function AlertFeeds({ feeds, theme, onChange }: { feeds: string[]; theme:
   };
 
   return (
-    <div className="alerts">
+    <div className="alerts" ref={boxRef}>
       <div className="alerts__head">
         <span className="related__label">Googleアラート</span>
         <span className="alerts__state">{feeds.length ? `${feeds.length}件 登録済み` : "未登録"}</span>

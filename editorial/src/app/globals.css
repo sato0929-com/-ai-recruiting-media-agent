@@ -2128,6 +2128,7 @@ p {
 
 .alerts {
   padding: 8px 0 4px;
+  scroll-margin-top: calc(var(--topbar-h) + 16px);
 }
 
 .alerts__head {

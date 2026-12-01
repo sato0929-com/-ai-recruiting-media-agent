@@ -25,6 +25,8 @@ type Phase = "idle" | "loading" | "done" | "error";
 export function SearchView() {
   const router = useRouter();
   const { toast, state, setThemes } = useAppState();
+  /** テーマに保存した直後は、Googleアラートの登録欄を開いておく */
+  const [alertsOpenFor, setAlertsOpenFor] = useState<string | null>(null);
   const themes = state?.themes;
   const PAGE = 30;
   const [shown, setShown] = useState(PAGE);
@@ -187,6 +189,21 @@ export function SearchView() {
   const visible = filter === "all" ? items : items.filter((i) => i.kind === filter);
   const xReport = result?.providers.find((p) => p.id === "x_api");
   const articleErrors = (result?.providers ?? []).filter((p) => p.kind === "article" && p.state === "error");
+  const gnBlocked = articleErrors.some((p) => p.id === "google_news" && /拒否|503|429/.test(p.message ?? ""));
+  const isTheme = !!result && !!themes?.some((t) => t.label === result.query);
+
+  /** 今の検索語を保存テーマにして、Googleアラートの登録欄を開く */
+  const saveAsThemeForAlerts = async () => {
+    if (!result || !themes) return;
+    const ok = await setThemes([
+      ...themes,
+      { id: `t_${Date.now().toString(36)}`, label: result.query, related: result.related ?? [] },
+    ]);
+    if (ok) {
+      setAlertsOpenFor(result.query);
+      toast(`「${result.query}」を保存テーマにしました`, "success");
+    }
+  };
 
   return (
     <div className="page page--search">
@@ -307,7 +324,13 @@ export function SearchView() {
           />
 
           {themes?.some((t) => t.label === result.query) && result.mode === "live" && (
-            <AlertFeeds feeds={alertsFor(result.query)} theme={result.query} onChange={changeAlerts} />
+            <AlertFeeds
+              key={`${result.query}-${alertsOpenFor === result.query}`}
+              feeds={alertsFor(result.query)}
+              theme={result.query}
+              onChange={changeAlerts}
+              defaultOpen={alertsOpenFor === result.query}
+            />
           )}
 
           <ProviderLine result={result} />
@@ -346,12 +369,34 @@ export function SearchView() {
                   </li>
                 ))}
               </ul>
-              <p className="muted">「該当する記事がない」のではなく、取得に失敗しています。少し時間をおいて再試行してください。</p>
-              <div className="state__actions">
-                <button type="button" className="btn btn--primary" onClick={() => void search(result.query, mode, result.related)}>
-                  再試行
-                </button>
-              </div>
+              {gnBlocked ? (
+                <>
+                  <p className="muted">
+                    公開サーバーからは Google ニュースの検索を使えません(Google側がサーバーからの取得を拒否しています)。時間をおいても変わりません。
+                    無料で記事を集めるには、このキーワードを保存テーマにして「Googleアラート」を登録してください(1回3分ほど)。
+                  </p>
+                  <div className="state__actions">
+                    {isTheme ? (
+                      <button type="button" className="btn btn--primary" onClick={() => setAlertsOpenFor(result.query)}>
+                        Googleアラートを登録する
+                      </button>
+                    ) : (
+                      <button type="button" className="btn btn--primary" onClick={() => void saveAsThemeForAlerts()}>
+                        「{result.query}」をテーマに保存してGoogleアラートを登録
+                      </button>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="muted">「該当する記事がない」のではなく、取得に失敗しています。少し時間をおいて再試行してください。</p>
+                  <div className="state__actions">
+                    <button type="button" className="btn btn--primary" onClick={() => void search(result.query, mode, result.related)}>
+                      再試行
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           ) : visible.length === 0 ? (
             <div className="state state--empty">
