@@ -1,0 +1,85 @@
+# 手順7: LIFTER Editorial をインターネットに公開する(Google Cloud Run)
+
+PCを開いていなくても、iPhoneからURLを開くだけで LIFTER Editorial を使えるようにします。
+新しいサービスの契約はせず、既存の Google Cloud プロジェクト `recruiting-media-agent` に追加します。
+
+所要時間: 15〜20分(初回のみ)。作業はブラウザだけで完結します。
+
+## できあがる構成
+
+| 役割 | 使うもの | 設定 |
+|---|---|---|
+| アプリの実行 | Cloud Run(東京) | 使っていない間は停止し、開いたときだけ起動 |
+| 保存データ | Cloud Storage `recruiting-media-agent-editorial` | 非公開。過去の版を30日間保持(誤操作からの復元用) |
+| パスワード・APIキー | Secret Manager | 画面・ログ・GitHubには出さない |
+| ログイン | アプリ内のパスワード認証 | 30日間ログイン保持。失敗が続くと一時的に受付停止 |
+
+## 費用の目安
+
+代表1人の利用であれば、各サービスの無料枠にほぼ収まる見込みです(月0円〜数十円程度)。
+無料枠や料金は変わることがあるため、念のため Google Cloud の「お支払い」画面で予算アラート(例: 月500円)を設定しておくと安心です。
+
+## 手順
+
+### 1. Cloud Shell を開く
+
+1. PCのブラウザで https://console.cloud.google.com/ を開き、`sato@lifterworks.com` でログインします。
+2. 画面上部のプロジェクト選択で `recruiting-media-agent` を選びます。
+3. 画面右上の「>_」(Cloud Shell をアクティブにする)を押します。画面下に黒い入力画面が開きます。
+
+### 2. 次の3行を順に貼り付けて Enter
+
+```bash
+git clone -b claude/lifter-editorial-app-uy0l60 https://github.com/sato0929-com/-ai-recruiting-media-agent.git
+cd -ai-recruiting-media-agent/editorial
+bash deploy/setup.sh
+```
+
+途中で「承認」画面が出たら「承認」を押してください(Cloud Shell が操作を行う許可です)。
+
+### 3. 質問に答える
+
+| 質問 | 入力するもの |
+|---|---|
+| ログイン用のパスワード | 12文字以上の、他で使っていないパスワード(入力中の文字は表示されません) |
+| Claude の APIキー | お持ちなら貼り付け。なければ何も入れずに Enter(自動の案はデモになります) |
+| X API の Bearer Token | お持ちなら貼り付け。なければ Enter(X投稿はURL貼り付けで使えます) |
+
+### 4. 表示されたURLを iPhone で開く
+
+最後に `URL: https://editorial-....run.app` と表示されます。
+
+1. iPhone の Safari でそのURLを開き、パスワードでログインします。
+2. 共有ボタン →「ホーム画面に追加」で、アプリのように開けます。
+
+## あとから変えたいとき(Cloud Shell で実行)
+
+**アプリを最新版に更新する**
+```bash
+cd ~/-ai-recruiting-media-agent && git pull && cd editorial && bash deploy/setup.sh
+```
+
+**パスワードを変える**(1行目の `新しいパスワード` を書き換えてから実行)
+```bash
+printf '%s' '新しいパスワード' | gcloud secrets versions add editorial-password --data-file=-
+cd ~/-ai-recruiting-media-agent/editorial && bash deploy/setup.sh
+```
+
+**Claude / X のキーを後から追加する**: `bash deploy/setup.sh` をもう一度実行すると、未設定のキーだけ質問されます。
+
+**全員を強制ログアウトする**(端末を紛失したときなど)
+```bash
+printf '%s' "$(openssl rand -hex 32)" | gcloud secrets versions add editorial-session-secret --data-file=-
+cd ~/-ai-recruiting-media-agent/editorial && bash deploy/setup.sh
+```
+
+**PCで使っていたデータを移す**(PCの `editorial/data/editorial.json` を Cloud Shell にアップロードしてから)
+```bash
+gcloud storage cp editorial.json gs://recruiting-media-agent-editorial/editorial/state.json
+```
+
+## うまくいかないとき
+
+- **`--no-invoker-iam-check` に関するエラーで止まる**: 組織のポリシーで「認証なしの公開」が禁止されている場合に起きます。エラー文をそのまま共有してください。Google アカウントでのログインに限定する方式(IAP)に切り替えます。
+- **`docker` のエラー**: Cloud Shell を一度閉じて開き直し、手順2の3行目からやり直してください。
+- **画面が「ログインが必要です」から進まない**: パスワードを再設定(上記)してから、もう一度ログインしてください。

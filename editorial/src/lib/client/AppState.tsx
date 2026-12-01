@@ -29,6 +29,12 @@ interface Ctx {
 
 const AppStateContext = createContext<Ctx | null>(null);
 
+/** ログインの有効期限が切れたら、いまの画面に戻れるようにしてログイン画面へ */
+function goLogin() {
+  const here = window.location.pathname + window.location.search;
+  window.location.href = `/login?next=${encodeURIComponent(here)}`;
+}
+
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -47,6 +53,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const reload = useCallback(async () => {
     try {
       const res = await fetch("/api/state", { cache: "no-store" });
+      if (res.status === 401) return goLogin();
       if (!res.ok) throw new Error();
       setState((await res.json()) as AppState);
       setLoadError(null);
@@ -56,6 +63,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (window.location.pathname === "/login") return;
     void reload();
     fetch("/api/status", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
@@ -73,6 +81,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(op),
         });
+        if (res.status === 401) {
+          goLogin();
+          throw new Error();
+        }
         if (!res.ok) throw new Error();
         setState((await res.json()) as AppState);
         return true;

@@ -2042,3 +2042,29 @@ p {
     transform: none;
   }
 }
+
+/* ---------- Login ---------- */
+
+.login {
+  max-width: 420px;
+  padding-top: 48px;
+}
+
+.login__card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 28px 24px;
+}
+
+.login__title {
+  font-size: 1.25rem;
+  letter-spacing: 0.06em;
+}
+
+.sheet__logout {
+  margin-top: 12px;
+}

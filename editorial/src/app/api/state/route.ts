@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { applyOp, loadState } from "@/lib/store/fileStore";
+import { applyOp, loadState } from "@/lib/store";
 import type { StateOp } from "@/lib/types";
 
 export const dynamic = "force-dynamic";

@@ -12,7 +12,8 @@
 ## LIFTER Editorial(代表のX発信用編集アプリ)
 
 `editorial/` に、代表が自分のXアカウントで経営者向けに発信するためのWebアプリ(Next.js)があります。
-上記の自動化基盤とは独立して動きます。起動方法・必要なキーは `editorial/README.md` を参照してください。
+上記の自動化基盤とは独立して動きます。起動方法・必要なキーは `editorial/README.md`、
+インターネット公開(Cloud Run)の手順は `docs/setup/07_editorial_cloud_run.md` を参照してください。
 
 ## ディレクトリ構成
 

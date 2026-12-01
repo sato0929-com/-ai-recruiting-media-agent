@@ -155,6 +155,8 @@ export interface StatusResponse {
   x: { mode: ConnectorMode; note: string };
   generation: { mode: ConnectorMode; model: string | null };
   storage: { file: string };
+  /** ログインが有効か(サーバー公開時) */
+  auth: boolean;
 }
 
 export type StateOp =

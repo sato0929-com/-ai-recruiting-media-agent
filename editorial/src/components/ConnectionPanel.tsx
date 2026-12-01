@@ -72,7 +72,19 @@ export function ConnectionPanel({ onClose }: { onClose: () => void }) {
             </div>
           </dl>
         )}
-        <p className="sheet__foot">APIキーはサーバー側の .env.local でのみ管理し、ブラウザには送りません。</p>
+        <p className="sheet__foot">APIキーはサーバー側でのみ管理し、ブラウザには送りません。</p>
+        {status?.auth && (
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm sheet__logout"
+            onClick={async () => {
+              await fetch("/api/logout", { method: "POST" }).catch(() => undefined);
+              window.location.href = "/login";
+            }}
+          >
+            ログアウト
+          </button>
+        )}
       </section>
     </div>
   );

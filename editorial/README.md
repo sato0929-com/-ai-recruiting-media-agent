@@ -19,6 +19,17 @@ npm run dev                  # http://localhost:3000
 iPhoneから試す場合は、同じWi-Fiで `npm run dev -- -H 0.0.0.0` として、`http://<PCのIPアドレス>:3000` を開きます。
 
 本番ビルド: `npm run build && npm start`
+
+### インターネットに公開する(iPhoneからURLで使う)
+
+Google Cloud Run に公開する手順は `docs/setup/07_editorial_cloud_run.md` にあります。
+Cloud Shell で `bash deploy/setup.sh` を実行すると、保存先(非公開の Cloud Storage)・パスワードログイン・APIキー(Secret Manager)を含めて一度に設定されます。
+
+| 変数(サーバー公開時) | 用途 |
+| --- | --- |
+| `EDITORIAL_PASSWORD` | ログイン用パスワード。設定するとログインが必須になる(未設定ならローカル用にログインなし) |
+| `EDITORIAL_SESSION_SECRET` | ログイン状態の署名用の秘密値 |
+| `EDITORIAL_GCS_BUCKET` | 保存先の Cloud Storage バケット。未設定ならローカルの JSON ファイル |
 確認用: `npm run typecheck` / `npm test`
 
 ## APIキー(すべて任意・サーバー側の `.env.local` のみで管理)
@@ -67,7 +78,9 @@ src/app/api/import       URL取り込み(X投稿は公式oEmbed、記事はペ�
 src/app/api/state        保存データの読み書き
 src/lib/sources/         検索ソース(feeds, xApi, importUrl, demo)と重複統合(merge)
 src/lib/generate/        生成の指示(prompt)、Claude呼び出し、デモ生成
-src/lib/store/           JSONファイル保存(DBに移す場合はここを差し替え)
+src/lib/store/           保存(ローカルはJSONファイル、公開時はCloud Storage。競合時は読み直して再保存)
+src/proxy.ts             ログインの入口チェック(EDITORIAL_PASSWORD 設定時のみ)
+deploy/setup.sh          Cloud Run への公開スクリプト(Cloud Shell で実行)
 src/lib/text/            Xの文字数、表現チェック、正規化、日付
 ```
 

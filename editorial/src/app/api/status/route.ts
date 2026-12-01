@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import path from "node:path";
-import { anthropicKey, claudeModel, dataFile, enabledFeeds } from "@/lib/config";
+import { anthropicKey, claudeModel, enabledFeeds } from "@/lib/config";
+import { authEnabled } from "@/lib/auth";
+import { describeStorage } from "@/lib/store";
 import { isXConfigured } from "@/lib/sources/xApi";
 import type { StatusResponse } from "@/lib/types";
 
@@ -23,7 +24,8 @@ export async function GET() {
         : "X_BEARER_TOKEN 未設定。X投稿URLの貼り付け取り込み(公式oEmbed)と手動の引用投稿は使えます。",
     },
     generation: { mode: anthropicKey() ? "live" : "unconfigured", model: anthropicKey() ? claudeModel() : null },
-    storage: { file: path.relative(process.cwd(), dataFile()) || dataFile() },
+    storage: { file: describeStorage() },
+    auth: authEnabled(),
   };
   return NextResponse.json(body);
 }

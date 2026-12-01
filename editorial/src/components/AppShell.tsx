@@ -18,6 +18,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { toasts, state } = useAppState();
   const [showStatus, setShowStatus] = useState(false);
   const isWrite = pathname.startsWith("/write");
+  const isLogin = pathname === "/login";
   const counts: Record<string, number | undefined> = {
     "/saved": state?.saved.length,
     "/drafts": state?.drafts.filter((d) => d.status !== "posted").length,
@@ -32,24 +33,26 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link href="/" className="brand" aria-label="LIFTER Editorial トップへ">
             LIFTER <span>Editorial</span>
           </Link>
-          <nav className="topnav" aria-label="メイン">
+          {!isLogin && <nav className="topnav" aria-label="メイン">
             {NAV.map((n) => (
               <Link key={n.href} href={n.href} className={`topnav__item ${isActive(n.href) ? "is-active" : ""}`}>
                 {n.label}
                 {counts[n.href] ? <span className="count">{counts[n.href]}</span> : null}
               </Link>
             ))}
-          </nav>
-          <button type="button" className="status-button" onClick={() => setShowStatus(true)} aria-label="接続状況">
-            <Icon name="plug" />
-            <span className="status-button__label">接続状況</span>
-          </button>
+          </nav>}
+          {!isLogin && (
+            <button type="button" className="status-button" onClick={() => setShowStatus(true)} aria-label="接続状況">
+              <Icon name="plug" />
+              <span className="status-button__label">接続状況</span>
+            </button>
+          )}
         </div>
       </header>
 
       <main className="main">{children}</main>
 
-      {!isWrite && (
+      {!isWrite && !isLogin && (
         <nav className="bottomnav" aria-label="メイン">
           {NAV.map((n) => (
             <Link key={n.href} href={n.href} className={`bottomnav__item ${isActive(n.href) ? "is-active" : ""}`}>
